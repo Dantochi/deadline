@@ -7,7 +7,8 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Block, SignIn, type Run } from '../components/Account';
-import { CheckIcon, CloseIcon } from '../components/icons';
+import { Intro, type Benefit } from '../components/Intro';
+import { CloseIcon, LockIcon, PhonesIcon, UndoIcon } from '../components/icons';
 import { Btn, Toggle, Txt, haptic, useToast } from '../components/ui';
 import { CANCELLED, statusLine, useSync } from '../lib/cloud';
 import { friendlyError, usePartner } from '../lib/partner';
@@ -97,6 +98,12 @@ function Join({ run, restoring }: { run: Run; restoring: boolean }) {
   );
 }
 
+const BENEFITS: Benefit[] = [
+  { icon: c => <PhonesIcon color={c} />, text: 'Your tasks, notes and dates stay the same on every phone you sign in on.' },
+  { icon: c => <LockIcon color={c} />, text: 'Encrypted on this phone first. Nobody else can read it, not even us.' },
+  { icon: c => <UndoIcon color={c} />, text: '24 recovery words bring it all back if you lose your phone.' },
+];
+
 export default function Backup() {
   const P = usePartner();
   const sync = useSync();
@@ -109,6 +116,7 @@ export default function Backup() {
   const [phrase, setPhrase] = useState('');
   const [exists, setExists] = useState<boolean | null>(null);
   const [armDelete, setArmDelete] = useState(false);
+  const [started, setStarted] = useState(false);
   const run: Run = async (fn, ok) => {
     if (busy) return;
     setBusy(true);
@@ -132,6 +140,7 @@ export default function Backup() {
     if (!P.configured) return <Txt>Backup isn’t switched on in this build yet.</Txt>;
     if (!P.ready || !sync.ready) return <ActivityIndicator color={p.dim} />;
     if (!P.user) {
+      if (!restoring && !started) return <Intro art="backup" title="Never lose your plans" benefits={BENEFITS} action="Set up backup" onAction={() => setStarted(true)} />;
       return <SignIn run={run} note={restoring ? 'Sign in with the account you used for backup.' : 'Your email is only for signing in. Your backup is encrypted on this phone before it is sent: nobody else can read it, not even us.'} />;
     }
     if (phrase) return <Phrase phrase={phrase} onDone={() => { setPhrase(''); if (restoring) router.replace('/'); }} />;
@@ -139,18 +148,7 @@ export default function Backup() {
       if (exists === null) return <ActivityIndicator color={p.dim} />;
       if (exists) return <Join run={run} restoring={restoring} />;
       if (restoring) return <Block title="No backup yet"><Txt>There’s no backup on {P.user.email ?? 'this account'}. Go back and set up the app as new, then turn on backup in Settings.</Txt></Block>;
-      return (
-        <Block title="Turn on backup & sync">
-          {[
-            'Your tasks, notes, important dates and settings are copied to your account and kept in step on every phone you sign in on.',
-            'Everything is encrypted on this phone first. Nobody else can read it, not even us.',
-            'You’ll get a recovery phrase: 24 words that unlock your backup if you lose this phone.',
-          ].map(t => (
-            <View key={t} style={{ flexDirection: 'row', gap: S.s3 }}><CheckIcon size={18} color={p.ink} /><Txt style={{ flex: 1 }}>{t}</Txt></View>
-          ))}
-          <Btn kind="primary" label="Turn on backup & sync" onPress={() => run(async () => { setPhrase(await sync.start()); })} />
-        </Block>
-      );
+      return <Intro art="backup" title="Turn on backup" benefits={BENEFITS} action="Turn on backup & sync" onAction={() => run(async () => { setPhrase(await sync.start()); })} />;
     }
     return (
       <>

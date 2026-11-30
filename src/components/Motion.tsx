@@ -35,12 +35,12 @@ export function Enter({ children, id, from = { y: 8 }, duration = 200, style }: 
   return <Animated.View style={[style, { opacity: t, transform: [{ translateX: tx }, { translateY: ty }] }]}>{children}</Animated.View>;
 }
 
-type TapState = { pressed: boolean; hovered: boolean; focused: boolean };
+export type TapState = { pressed: boolean; hovered: boolean; focused: boolean };
 /** A Pressable with tactile feedback: it sinks to `scaleTo` on touch (120 ms) and springs back (180 ms), and
  *  reports hover (web, pointer devices) and keyboard focus so the caller can draw a fill or a focus ring.
  *  No scaling when Reduce motion is on. */
 export function Tap({ style, scaleTo = 0.97, children, onPressIn, onPressOut, onHoverIn, onHoverOut, onFocus, onBlur, ...rest }:
-  Omit<PressableProps, 'style' | 'children'> & { style?: (s: TapState) => StyleProp<ViewStyle>; scaleTo?: number; children?: ReactNode }) {
+  Omit<PressableProps, 'style' | 'children'> & { style?: (s: TapState) => StyleProp<ViewStyle>; scaleTo?: number; children?: ReactNode | ((s: TapState) => ReactNode) }) {
   const reduce = useReduceMotion();
   const [scale] = useState(() => new Animated.Value(1));
   const [st, setSt] = useState<TapState>({ pressed: false, hovered: false, focused: false });
@@ -55,7 +55,7 @@ export function Tap({ style, scaleTo = 0.97, children, onPressIn, onPressOut, on
         onFocus={e => { setSt(x => ({ ...x, focused: true })); onFocus?.(e); }}
         onBlur={e => { setSt(x => ({ ...x, focused: false })); onBlur?.(e); }}
         style={style?.(st)}>
-        {children}
+        {typeof children === 'function' ? children(st) : children}
       </Pressable>
     </Animated.View>
   );

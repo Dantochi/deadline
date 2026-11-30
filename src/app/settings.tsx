@@ -9,10 +9,11 @@ import { askPermission, digestContent, nextDigestAt, nextReminderLabel, permissi
 import { aiAvailable } from '../lib/ai';
 import { statusLine, useSync } from '../lib/cloud';
 import { usePartner } from '../lib/partner';
-import { ChevronIcon, CloseIcon } from '../components/icons';
+import { BellIcon, BookIcon, CalendarIcon, ChevronIcon, ClockIcon, CloseIcon, CloudIcon, ContrastIcon, EyeIcon, GridIcon, HourglassIcon, ImageIcon, ListIcon, MicLineIcon, PeopleIcon, PersonIcon, PhonesIcon, ReviewIcon, ShapesIcon, SparkleIcon, TrashIcon, UndoIcon } from '../components/icons';
+import { ListRow } from '../components/ListRow';
 import { DEFAULT_STATE, TAB_TITLES, fixTabOrder, useStore } from '../lib/store';
 import { addYears, pad, parseBirth, slotLabel, ymd } from '../lib/time';
-import { F, R, S, usePalette } from '../theme';
+import { F, R, S, T, usePalette } from '../theme';
 
 // What the next digest notification will say: built by the same code that schedules it.
 function DigestPreview() {
@@ -56,15 +57,9 @@ export default function Settings() {
         : 'One person who sees your week every Sunday';
   useEffect(() => { permissionStatus().then(setPerm).catch(() => setPerm('unknown')); }, []);
 
-  const row = (title: string, sub: string | undefined, right: ReactNode) => (
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: S.s3, minHeight: 64, paddingVertical: S.s3 }}>
-      <View style={{ flex: 1, minWidth: 160 }}><Txt style={{ fontFamily: F.uiSemi }}>{title}</Txt>{sub ? <Txt variant="small" dim>{sub}</Txt> : null}</View>
-      {right}
-    </View>
-  );
   const group = (label: string, children: ReactNode) => (
-    // Groups set apart by space (48), rows inside them close together, no rule under every row.
-    <View style={{ marginTop: S.s7 }}><Txt variant="label" dim style={{ marginBottom: S.s2 }}>{label}</Txt>{children}</View>
+    // Bold sentence-case section headings (Uber), groups set apart by space; rows inside share hairlines.
+    <View style={{ marginTop: S.s6 }}><Txt accessibilityRole="header" style={{ fontFamily: F.uiBold, fontSize: T.xl, lineHeight: 28, marginBottom: S.s1 }}>{label}</Txt>{children}</View>
   );
   const toDate = (hm: string) => { const [h, m] = hm.split(':').map(Number); const d = new Date(); d.setHours(h, m, 0, 0); return d; };
 
@@ -78,106 +73,107 @@ export default function Settings() {
       </View>
       <ScrollView contentContainerStyle={{ paddingHorizontal: S.page, paddingBottom: S.s8 }}>
         {group('You', <>
-          {row('Date of birth', undefined, <View style={{ minWidth: 160 }}><DateTimeField label="Date of birth" mode="date" value={parseBirth(state.birth)} maximumDate={new Date()}
-            onChange={d => { if (+addYears(d, state.life) <= Date.now()) return toast('Check the year of birth'); update(s => ({ ...s, birth: ymd(d) })); }} /></View>)}
-          {row('Reference age', 'A point to count towards, not a prediction', (
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: S.s1 }}>
-              <Btn label="−" accessibilityLabel="Younger" style={{ width: 48 }} onPress={() => update(s => (+addYears(parseBirth(s.birth), s.life - 1) <= Date.now() ? s : { ...s, life: Math.max(50, s.life - 1) }))} />
-              <Txt style={{ fontFamily: F.uiBold, minWidth: 32, textAlign: 'center' }}>{state.life}</Txt>
-              <Btn label="+" accessibilityLabel="Older" style={{ width: 48 }} onPress={() => update(s => ({ ...s, life: Math.min(110, s.life + 1) }))} />
-            </View>
-          ))}
-          {row('Backup & sync', statusLine(sync.status, sync.last, sync.error), <Btn label={sync.on ? 'Open' : 'Set up'} onPress={() => router.push('/backup')} />)}
-          {row('Accountability partner', partnerSub, <Btn label={partner.active || partner.incoming.length ? 'Open' : 'Set up'} onPress={() => router.push('/partner')} />)}
+          <ListRow icon={c => <PersonIcon color={c} />} title="Date of birth"
+            right={<View style={{ minWidth: 150 }}><DateTimeField label="Date of birth" mode="date" value={parseBirth(state.birth)} maximumDate={new Date()}
+              onChange={d => { if (+addYears(d, state.life) <= Date.now()) return toast('Check the year of birth'); update(s => ({ ...s, birth: ymd(d) })); }} /></View>} />
+          <ListRow icon={c => <HourglassIcon color={c} />} title="Reference age" sub="A point to count towards"
+            right={<View style={{ flexDirection: 'row', alignItems: 'center', gap: S.s1 }}>
+              <Btn size="s" label="−" accessibilityLabel="Younger" style={{ width: 44 }} onPress={() => update(s => (+addYears(parseBirth(s.birth), s.life - 1) <= Date.now() ? s : { ...s, life: Math.max(50, s.life - 1) }))} />
+              <Txt style={{ fontFamily: F.uiBold, minWidth: 32, textAlign: 'center', fontVariant: ['tabular-nums'] }}>{state.life}</Txt>
+              <Btn size="s" label="+" accessibilityLabel="Older" style={{ width: 44 }} onPress={() => update(s => ({ ...s, life: Math.min(110, s.life + 1) }))} />
+            </View>} />
+          <ListRow icon={c => <CloudIcon color={c} />} title="Backup & sync" sub={statusLine(sync.status, sync.last, sync.error)} onPress={() => router.push('/backup')} />
+          <ListRow icon={c => <PeopleIcon color={c} />} title="Accountability partner" sub={partnerSub} onPress={() => router.push('/partner')} last />
         </>)}
 
         {group('Display', <>
-          {row('Appearance', 'Light reads best in bright places; dark is easier at night', (
-            <View style={{ flexDirection: 'row', gap: S.s1 }}>
+          <ListRow icon={c => <ContrastIcon color={c} />} title="Appearance" sub="Light for daytime, dark for night"
+            below={<View style={{ flexDirection: 'row', gap: S.s1 }}>
               {(['system', 'light', 'dark'] as const).map(a => (
                 <Chip key={a} label={a === 'system' ? 'Auto' : a[0].toUpperCase() + a.slice(1)} on={(state.appearance ?? 'system') === a}
                   onPress={() => update(s => ({ ...s, appearance: a }))} />
               ))}
-            </View>
-          ))}
-          {row('Show life grid', 'Turn off to see only the number', <Toggle value={state.showGrid} onValueChange={v => update(s => ({ ...s, showGrid: v }))} />)}
-          {state.showGrid ? row('Show weeks already lived', 'Every week since you were born, filled in. The grid scrolls.', <Toggle value={!!state.showLived} onValueChange={v => update(s => ({ ...s, showLived: v }))} />) : null}
-          {row('Important dates', `${(state.events ?? []).length || 'No'} dates on your life grid`, <Btn label="Open" onPress={() => router.push('/events')} />)}
-          {row('Widgets', 'Your weeks and deadlines on the home screen', <Btn label="Open" onPress={() => router.push('/widgets')} />)}
-          {row('Lock screen wallpaper', 'Your weeks and years lived, as an image', <Btn label="Make" onPress={() => router.push('/wallpaper')} />)}
+            </View>} />
+          <ListRow icon={c => <GridIcon color={c} />} title="Show life grid" sub="Off shows just the number"
+            right={<Toggle value={state.showGrid} onValueChange={v => update(s => ({ ...s, showGrid: v }))} accessibilityLabel="Show life grid" />} />
+          {state.showGrid ? <ListRow icon={c => <EyeIcon color={c} />} title="Show weeks already lived" sub="Every week since you were born"
+            right={<Toggle value={!!state.showLived} onValueChange={v => update(s => ({ ...s, showLived: v }))} accessibilityLabel="Show weeks already lived" />} /> : null}
+          <ListRow icon={c => <ShapesIcon color={c} />} title="Shapes on status colours" sub="● on track  ◆ pay attention  ▲ act now"
+            right={<Toggle value={state.shapes} onValueChange={v => update(s => ({ ...s, shapes: v }))} accessibilityLabel="Shapes on status colours" />} />
+          <ListRow icon={c => <CalendarIcon color={c} />} title="Important dates" sub={`${(state.events ?? []).length || 'No'} dates on your life grid`} onPress={() => router.push('/events')} />
+          <ListRow icon={c => <PhonesIcon color={c} />} title="Widgets" sub="Your weeks on the home screen" onPress={() => router.push('/widgets')} />
+          <ListRow icon={c => <ImageIcon color={c} />} title="Lock screen wallpaper" sub="Your weeks as an image" onPress={() => router.push('/wallpaper')} />
           {/* Tab order: move a tab up or down; the first one is where the app opens. */}
-          <View style={{ marginTop: S.s4 }}>
-            <Txt style={{ fontFamily: F.uiSemi }}>Tab order</Txt>
-            <Txt variant="small" dim>The first tab is where the app opens</Txt>
-            {fixTabOrder(state.tabOrder).map((name, i, all) => {
-              const move = (d: number) => update(s => {
-                const o = fixTabOrder(s.tabOrder), j = i + d;
-                if (j < 0 || j >= o.length) return s;
-                [o[i], o[j]] = [o[j], o[i]];
-                return { ...s, tabOrder: o };
-              });
-              return (
-                <View key={name} style={{ flexDirection: 'row', alignItems: 'center', height: 48 }}>
-                  <Txt variant="meta" dim style={{ width: 28 }}>{i + 1}</Txt>
-                  <Txt style={{ flex: 1 }}>{TAB_TITLES[name]}</Txt>
-                  <Pressable accessibilityRole="button" accessibilityLabel={`Move ${TAB_TITLES[name]} up`} disabled={i === 0} onPress={() => move(-1)}
-                    style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center', opacity: i === 0 ? 0.25 : 1, transform: [{ rotate: '90deg' }] }}>
-                    <ChevronIcon left color={p.ink} />
-                  </Pressable>
-                  <Pressable accessibilityRole="button" accessibilityLabel={`Move ${TAB_TITLES[name]} down`} disabled={i === all.length - 1} onPress={() => move(1)}
-                    style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center', marginRight: -12, opacity: i === all.length - 1 ? 0.25 : 1, transform: [{ rotate: '90deg' }] }}>
-                    <ChevronIcon color={p.ink} />
-                  </Pressable>
-                </View>
-              );
-            })}
-          </View>
-          {row('Shapes on status colours', '● on track  ◆ pay attention  ▲ act now', <Toggle value={state.shapes} onValueChange={v => update(s => ({ ...s, shapes: v }))} />)}
+          <ListRow icon={c => <ListIcon color={c} />} title="Tab order" sub="The first tab is where the app opens" last
+            below={<View>
+              {fixTabOrder(state.tabOrder).map((name, i, all) => {
+                const move = (d: number) => update(s => {
+                  const o = fixTabOrder(s.tabOrder), j = i + d;
+                  if (j < 0 || j >= o.length) return s;
+                  [o[i], o[j]] = [o[j], o[i]];
+                  return { ...s, tabOrder: o };
+                });
+                return (
+                  <View key={name} style={{ flexDirection: 'row', alignItems: 'center', height: 48 }}>
+                    <Txt variant="meta" dim style={{ width: 28 }}>{i + 1}</Txt>
+                    <Txt style={{ flex: 1 }}>{TAB_TITLES[name]}</Txt>
+                    <Pressable accessibilityRole="button" accessibilityLabel={`Move ${TAB_TITLES[name]} up`} disabled={i === 0} onPress={() => move(-1)}
+                      style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center', opacity: i === 0 ? 0.25 : 1, transform: [{ rotate: '90deg' }] }}>
+                      <ChevronIcon left color={p.ink} />
+                    </Pressable>
+                    <Pressable accessibilityRole="button" accessibilityLabel={`Move ${TAB_TITLES[name]} down`} disabled={i === all.length - 1} onPress={() => move(1)}
+                      style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center', marginRight: -12, opacity: i === all.length - 1 ? 0.25 : 1, transform: [{ rotate: '90deg' }] }}>
+                      <ChevronIcon color={p.ink} />
+                    </Pressable>
+                  </View>
+                );
+              })}
+            </View>} />
         </>)}
 
         {/* Everything that sends something to an AI service, in one place, each saying where it goes. */}
         {group('AI features', <>
-          {row('Understand spoken tasks', aiAvailable
-            ? 'Google Gemini reads what you say or type for a new task (only that sentence). Off: everything is read on your phone.'
-            : 'Needs Firebase set up in this build', (
-            <Toggle disabled={!aiAvailable} value={!!state.aiParse && aiAvailable} onValueChange={v => update(s => ({ ...s, aiParse: v }))} accessibilityLabel="Understand spoken tasks with Gemini" />
-          ))}
-          {row('Dictation in notes', 'AssemblyAI turns what you say in a note into text. Only the recording is sent, and only while the mic is on.', (
-            <Toggle value={state.dictation === true} onValueChange={v => update(s => ({ ...s, dictation: v }))} accessibilityLabel="Dictation in notes" />
-          ))}
-          {row('Wisdom for your work', state.career ? `Google Gemini suggested creators for ${state.career.title} · ${state.career.creators.length} ${state.career.creators.length === 1 ? 'creator' : 'creators'}` : 'Google Gemini suggests people in your field. Only your career is sent.', (
-            <Btn label={state.career ? 'Edit' : 'Set up'} onPress={() => router.push('/career')} />
-          ))}
+          <ListRow icon={c => <SparkleIcon color={c} />} title="Understand spoken tasks"
+            sub={aiAvailable ? 'Google Gemini reads only the sentence you say or type' : 'Needs Firebase set up in this build'}
+            right={<Toggle disabled={!aiAvailable} value={!!state.aiParse && aiAvailable} onValueChange={v => update(s => ({ ...s, aiParse: v }))} accessibilityLabel="Understand spoken tasks with Gemini" />} />
+          <ListRow icon={c => <MicLineIcon color={c} />} title="Dictation in notes" sub="AssemblyAI turns the recording into text, only while the mic is on"
+            right={<Toggle value={state.dictation === true} onValueChange={v => update(s => ({ ...s, dictation: v }))} accessibilityLabel="Dictation in notes" />} />
+          <ListRow icon={c => <BookIcon color={c} />} title="Wisdom for your work" last onPress={() => router.push('/career')}
+            sub={state.career ? `${state.career.title} · ${state.career.creators.length} ${state.career.creators.length === 1 ? 'creator' : 'creators'}` : 'Gemini suggests people in your field. Only your career is sent.'} />
         </>)}
 
         {group('Reminders', <>
-          {row('Notifications', perm === 'granted' ? (nextReminderLabel(state) ?? 'Allowed') : perm === 'denied' ? 'Turned off in phone settings' : 'Not allowed yet', (
-            perm === 'granted' ? <Txt variant="meta" dim>On</Txt>
-              : <Btn label={perm === 'denied' ? 'Open settings' : 'Allow'} onPress={async () => {
+          <ListRow icon={c => <BellIcon color={c} />} title="Notifications"
+            sub={perm === 'granted' ? (nextReminderLabel(state) ?? 'Allowed') : perm === 'denied' ? 'Turned off in phone settings' : 'Not allowed yet'}
+            right={perm === 'granted' ? <Txt variant="meta" dim>On</Txt>
+              : <Btn size="s" label={perm === 'denied' ? 'Open settings' : 'Allow'} onPress={async () => {
                 if (perm === 'denied') return Linking.openSettings();
                 setPerm((await askPermission()) ? 'granted' : 'denied');
-              }} />
-          ))}
-          <Txt variant="small" dim style={{ marginTop: S.s3, marginBottom: S.s2 }}>Digest times: everything arrives together three times a day.</Txt>
-          <View style={{ flexDirection: 'row', gap: S.s2 }}>
-            {state.digest.map((hm, i) => (
-              <View key={i} style={{ flex: 1 }}>
-                <DateTimeField label={`Digest ${i + 1}`} mode="time" value={toDate(hm)}
-                  onChange={d => update(s => ({ ...s, digest: s.digest.map((x, j) => (j === i ? `${pad(d.getHours())}:${pad(d.getMinutes())}` : x)) }))} />
+              }} />} />
+          <ListRow icon={c => <ClockIcon color={c} />} title="Digest times" sub="Everything arrives together, three times a day" last
+            below={<>
+              <View style={{ flexDirection: 'row', gap: S.s2 }}>
+                {state.digest.map((hm, i) => (
+                  <View key={i} style={{ flex: 1 }}>
+                    <DateTimeField label={`Digest ${i + 1}`} mode="time" value={toDate(hm)}
+                      onChange={d => update(s => ({ ...s, digest: s.digest.map((x, j) => (j === i ? `${pad(d.getHours())}:${pad(d.getMinutes())}` : x)) }))} />
+                  </View>
+                ))}
               </View>
-            ))}
-          </View>
-          <Btn style={{ marginTop: S.s3 }} label={showDigest ? 'Hide preview' : 'Preview next digest'} onPress={() => setShowDigest(!showDigest)} />
-          {showDigest ? <DigestPreview /> : null}
+              <Btn size="s" style={{ alignSelf: 'flex-start' }} label={showDigest ? 'Hide preview' : 'Preview next digest'} onPress={() => setShowDigest(!showDigest)} />
+              {showDigest ? <DigestPreview /> : null}
+            </>} />
         </>)}
 
         {group('More', <>
-          {row('Weekly review', 'Arrives every Sunday at 18:00', <Btn label="Open" onPress={() => router.push('/review')} />)}
-          {row('Replay intro', undefined, <Btn label="Replay" onPress={() => { update(s => ({ ...s, onboarded: false })); router.replace('/onboarding'); }} />)}
-          {row('Erase everything', 'Removes all tasks and settings on this phone', <Btn label={armReset ? 'Tap again' : 'Erase'} onPress={() => {
-            if (!armReset) return setArmReset(true);
-            update(() => DEFAULT_STATE); router.replace('/onboarding');
-          }} />)}
+          <ListRow icon={c => <ReviewIcon color={c} />} title="Weekly review" sub="Every Sunday at 18:00" onPress={() => router.push('/review')} />
+          <ListRow icon={c => <UndoIcon color={c} />} title="Replay intro" onPress={() => { update(s => ({ ...s, onboarded: false })); router.replace('/onboarding'); }} />
+          {/* Destructive, Uber-style: red, at the end, and it asks twice. */}
+          <ListRow icon={c => <TrashIcon color={c} />} danger last title={armReset ? 'Tap again to erase everything' : 'Erase everything'}
+            sub="Removes all tasks and settings on this phone" onPress={() => {
+              if (!armReset) return setArmReset(true);
+              update(() => DEFAULT_STATE); router.replace('/onboarding');
+            }} />
           <Txt variant="small" dim style={{ marginTop: S.s4 }}>Deadline {Constants.expoConfig?.version ?? ''} · test build. {sync.on ? 'Your data is on this phone and in your encrypted backup.' : 'Your data stays on this phone.'}</Txt>
         </>)}
       </ScrollView>

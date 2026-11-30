@@ -38,8 +38,10 @@ export function DateTitle({ date, size = T.xl, month = 'long', style, color }: {
   );
 }
 
-type BtnProps = PressableProps & { label: string; icon?: ReactNode; kind?: 'primary' | 'pill' | 'ghost'; style?: StyleProp<ViewStyle> };
-export function Btn({ label, icon, kind = 'pill', style, onPress, disabled, ...rest }: BtnProps) {
+type BtnProps = PressableProps & { label: string; icon?: ReactNode; kind?: 'primary' | 'pill' | 'ghost'; size?: 'm' | 's'; style?: StyleProp<ViewStyle> };
+/** Buttons after Uber: full size is 56 tall with an 8-pt corner, black for the main action and grey-filled for the
+ *  rest (never outlined); `size="s"` is a 36-tall capsule for small inline actions (Edit, Open, Do again). */
+export function Btn({ label, icon, kind = 'pill', size = 'm', style, onPress, disabled, ...rest }: BtnProps) {
   const p = usePalette();
   const primary = kind === 'primary';
   // Disabled: a grey fill with grey text that still reads (4.7:1 light, 5:1 dark), not a faded button, because
@@ -53,15 +55,15 @@ export function Btn({ label, icon, kind = 'pill', style, onPress, disabled, ...r
       onPress={e => { haptic.tick(); onPress?.(e); }}
       style={({ pressed }) => [
         styles.btn,
-        // One button height across the app; secondary buttons are frosted glass.
-        { minHeight: BTN.m, backgroundColor: off && kind !== 'ghost' ? p.raise2 : primary ? p.ink : kind === 'pill' ? p.glass : 'transparent', transform: [{ scale: pressed ? 0.97 : 1 }] },
-        kind === 'pill' && !off && { borderWidth: StyleSheet.hairlineWidth, borderColor: p.glassEdge, borderTopColor: p.glassHi },
+        { minHeight: size === 's' ? BTN.s : BTN.m, borderRadius: size === 's' ? R.pill : R.btn, paddingHorizontal: size === 's' ? 14 : 20,
+          backgroundColor: off && kind !== 'ghost' ? p.raise2 : primary ? p.ink : kind === 'pill' ? (pressed ? p.line : p.raise2) : pressed ? p.raise2 : 'transparent',
+          opacity: primary && pressed ? 0.86 : 1, transform: [{ scale: pressed ? 0.98 : 1 }] },
         style,
       ]}
       {...rest}
     >
       {icon}
-      <Txt style={{ fontFamily: primary ? F.uiBold : F.uiSemi, fontSize: T.md, lineHeight: 20 }} color={off ? p.dim : primary ? p.bg : p.ink}>{label}</Txt>
+      <Txt style={{ fontFamily: F.uiSemi, fontSize: size === 's' ? T.md : T.base, lineHeight: size === 's' ? 20 : 22 }} color={off ? p.dim : primary ? p.bg : p.ink}>{label}</Txt>
     </Pressable>
   );
 }
@@ -167,7 +169,7 @@ export function Section({ label, st, count, children }: { label?: string; st?: S
 }
 
 const styles = StyleSheet.create({
-  btn: { borderRadius: R.pill, borderCurve: 'continuous', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 16 },
+  btn: { borderCurve: 'continuous', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   chip: { minHeight: 44, paddingHorizontal: 18, borderRadius: R.pill, borderCurve: 'continuous', borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   toast: { position: 'absolute', left: 20, right: 20, bottom: 110, borderRadius: R.md, borderCurve: 'continuous', paddingHorizontal: 18, paddingVertical: 14 },
 });

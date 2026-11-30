@@ -5,7 +5,8 @@ import { useState } from 'react';
 import { Linking, Pressable, ScrollView, Share, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Block, Field, SignIn, type Run } from '../components/Account';
-import { CloseIcon } from '../components/icons';
+import { Intro, type Benefit } from '../components/Intro';
+import { CalendarIcon, CloseIcon, EyeIcon, PeopleIcon } from '../components/icons';
 import { Btn, StatusDot, Toggle, Txt, haptic, useToast } from '../components/ui';
 import { INSTALL_LINK } from '../lib/firebase';
 import { cleanUsername, friendlyError, mondayOf, otherSide, usePartner, type Progress } from '../lib/partner';
@@ -156,16 +157,24 @@ function Account({ run }: { run: Run }) {
   );
 }
 
+const BENEFITS: Benefit[] = [
+  { icon: c => <CalendarIcon color={c} />, text: 'Every Sunday you both see how the week went.' },
+  { icon: c => <EyeIcon color={c} />, text: 'They see sessions kept, missed and finished, never your notes.' },
+  { icon: c => <PeopleIcon color={c} />, text: 'One person. Either of you can stop at any time.' },
+];
+
 export default function PartnerScreen() {
   const P = usePartner();
   const toast = useToast();
   const p = usePalette();
   const [busy, setBusy] = useState(false);
+  const [started, setStarted] = useState(false);
   const run: Run = async (fn, ok) => {
     if (busy) return;
     setBusy(true);
     try { await fn(); if (ok) { haptic.ok(); toast(ok); } } catch (e) { haptic.warn(); toast(friendlyError(e)); } finally { setBusy(false); }
   };
+  const intro = P.configured && P.ready && !P.user && !started;
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: p.raise }}>
@@ -176,10 +185,10 @@ export default function PartnerScreen() {
         </Pressable>
       </View>
       <ScrollView contentContainerStyle={{ paddingHorizontal: S.page, paddingTop: S.s3, paddingBottom: S.s8, gap: S.s4 }} keyboardShouldPersistTaps="handled">
-        <Txt dim>Pick one person. Every Sunday you both see how the week went: sessions kept, missed, finished and what is coming up.</Txt>
+        {intro ? null : <Txt dim>Pick one person. Every Sunday you both see how the week went: sessions kept, missed, finished and what is coming up.</Txt>}
         {!P.configured ? <Txt>Partners are not switched on in this test build yet.</Txt>
           : !P.ready ? <Txt dim>Loading…</Txt>
-            : !P.user ? <SignIn run={run} />
+            : !P.user ? (intro ? <Intro art="partner" title="Keep each other going" benefits={BENEFITS} action="Find a partner" onAction={() => setStarted(true)} /> : <SignIn run={run} />)
               : (
                 <>
                   {P.profile ? <Connected run={run} /> : <PickUsername run={run} />}

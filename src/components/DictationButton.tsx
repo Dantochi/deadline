@@ -3,13 +3,16 @@
 // cleaned text comes back through onTranscript. States: idle, recording (pulsing ring), processing (spinner).
 import { AudioQuality, IOSOutputFormat, getRecordingPermissionsAsync, requestRecordingPermissionsAsync, setAudioModeAsync, useAudioRecorder, type RecordingOptions } from 'expo-audio';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Animated, Linking, Modal, Pressable, View, type StyleProp, type ViewStyle } from 'react-native';
+import { ActivityIndicator, Alert, Animated, Linking, Pressable, View, type StyleProp, type ViewStyle } from 'react-native';
+import { LockIcon, MicLineIcon, SlidersIcon } from './icons';
+import { Art, Benefits } from './Intro';
 import { useReduceMotion } from './Motion';
+import { Sheet } from './Sheet';
 import { MicIcon } from './Voice';
-import { Btn, Txt, haptic } from './ui';
+import { Txt, haptic } from './ui';
 import { useStore } from '../lib/store';
 import { DictationError, dictate, dictationAvailable } from '../lib/dictate';
-import { F, R, S, usePalette } from '../theme';
+import { F, S, usePalette } from '../theme';
 
 /** Small files for speech: one channel, 16 kHz, AAC at 32 kbps in an MPEG-4 (.m4a) container. */
 const SPEECH: RecordingOptions = {
@@ -163,18 +166,18 @@ export function DictationButton({ onTranscript, onActive, size = 44, style }: {
 
   const recording = phase === 'recording', busy = phase === 'processing';
   const label = busy ? 'Transcribing' : recording ? 'Stop dictation' : 'Dictate';
+  // The first time: say what is sent and where, as a feature intro in a sheet (illustration, three benefits, one action).
   const consent = (
-    <Modal visible={asking} transparent animationType="fade" onRequestClose={() => setAsking(false)}>
-      <View style={{ flex: 1, backgroundColor: p.scrim, justifyContent: 'flex-end' }}>
-        <View style={{ backgroundColor: p.raise, borderTopLeftRadius: R.xl, borderTopRightRadius: R.xl, borderCurve: 'continuous', padding: S.page, paddingBottom: S.s7, gap: S.s3 }}>
-          <Txt variant="h2">Dictate with AI?</Txt>
-          <Txt>Your recording is sent to AssemblyAI, which turns it into text and tidies it. Deadline’s server passes it on and doesn’t keep it.</Txt>
-          <Txt variant="meta" dim>Only while you hold or tap the mic; nothing else from your notes is sent. You can turn this off in Settings → AI features.</Txt>
-          <Btn kind="primary" label="Turn on dictation" style={{ marginTop: S.s2 }} onPress={() => { update(x => ({ ...x, dictation: true })); agreed.current = true; setAsking(false); start(); }} />
-          <Btn kind="ghost" label="Not now" onPress={() => setAsking(false)} />
-        </View>
-      </View>
-    </Modal>
+    <Sheet open={asking} title="Dictate with AI?" onClose={() => setAsking(false)} action="Turn on dictation"
+      onAction={() => { update(x => ({ ...x, dictation: true })); agreed.current = true; setAsking(false); start(); }}
+      secondary={{ label: 'Not now', onPress: () => setAsking(false) }}>
+      <Art kind="dictation" height={128} />
+      <Benefits items={[
+        { icon: c => <MicLineIcon color={c} />, text: 'Speak instead of typing. The words appear in your note.' },
+        { icon: c => <LockIcon color={c} />, text: 'The recording goes to AssemblyAI to become text. Deadline doesn’t keep it.' },
+        { icon: c => <SlidersIcon color={c} />, text: 'Only while the mic is on. Turn it off in Settings → AI features.' },
+      ]} />
+    </Sheet>
   );
 
   // While recording: a bar with the time so far, Cancel (nothing is sent) and the stop button.

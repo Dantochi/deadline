@@ -2,9 +2,9 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View, type TextStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { CheckIcon, CloseIcon } from '../components/icons';
+import { CalendarIcon, CheckIcon, CloseIcon, HourglassIcon, RepeatIcon } from '../components/icons';
 import { Tap } from '../components/Motion';
-import { Sheet } from '../components/Sheet';
+import { Sheet, SheetOption } from '../components/Sheet';
 import { TimeSheet, lenText } from '../components/TimeSheet';
 import { MicIcon, VoiceSheet } from '../components/Voice';
 import { DateTimeField } from '../components/pickers';
@@ -342,26 +342,33 @@ export default function NewTask() {
         onDone={(st, len) => { setClock(st); setMinutes(len); setTouchedTime(true); }}
         note={(st, len) => { const c = overlaps(state, mode === 'repeat' ? days : [onceDate.getDay()], st, len, ed?.id); return c.length ? `Overlaps “${c[0].title}”` : null; }} />
 
-      <Sheet open={sheet === 'deadline'} title="Deadline" onClose={() => setSheet(null)}>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: S.s2 }}>
-          {UNITS.map(u => quick?.u === u ? (
-            <View key={u} style={{ flexDirection: 'row', alignItems: 'center', height: 44, borderRadius: 22, backgroundColor: p.raise2 }}>
-              <Pressable accessibilityRole="button" accessibilityLabel={`One ${u} less`} onPress={() => pickQuick(u, quick.n - 1)} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
-                <Txt style={{ fontFamily: F.uiBold, fontSize: 20 }}>−</Txt>
-              </Pressable>
-              <Txt style={{ fontFamily: F.uiSemi, minWidth: 72, textAlign: 'center', fontVariant: ['tabular-nums'] }}>{quick.n} {u}{quick.n === 1 ? '' : 's'}</Txt>
-              <Pressable accessibilityRole="button" accessibilityLabel={`One ${u} more`} onPress={() => pickQuick(u, quick.n + 1)} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
-                <Txt style={{ fontFamily: F.uiBold, fontSize: 20 }}>+</Txt>
-              </Pressable>
-            </View>
-          ) : <Chip key={u} label={`1 ${u}`} onPress={() => pickQuick(u, 1)} />)}
+      <Sheet open={sheet === 'deadline'} title="Deadline" action="Set deadline" onClose={() => setSheet(null)}>
+        <View>
+          {UNITS.map(u => {
+            const on = quick?.u === u, n = on ? quick.n : 1;
+            const stepper = (d: number, glyph: string, label: string) => (
+              <Tap accessibilityRole="button" accessibilityLabel={label} hitSlop={4} onPress={() => pickQuick(u, n + d)}
+                style={({ pressed }) => ({ width: 36, height: 36, borderRadius: R.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: pressed ? p.line : p.raise2 })}>
+                <Txt style={{ fontFamily: F.uiBold, fontSize: 18, lineHeight: 22 }}>{glyph}</Txt>
+              </Tap>
+            );
+            return (
+              <SheetOption key={u} icon={<HourglassIcon size={22} color={p.ink} />} label={`${n} ${u}${n === 1 ? '' : 's'} from today`} sub={fdate(+fromNow(u, n))} on={on}
+                onPress={() => { if (!on) pickQuick(u, 1); }}
+                right={on ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: S.s2 }}>
+                  {stepper(-1, '−', `One ${u} less`)}{stepper(1, '+', `One ${u} more`)}<CheckIcon size={20} color={p.ink} />
+                </View> : undefined} />
+            );
+          })}
+          <SheetOption icon={<CalendarIcon size={22} color={p.ink} />} label="On a date" sub={quick ? 'Pick any day from tomorrow' : fdate(+deadline)} on={!quick} last
+            onPress={() => { if (quick) { setQuick(null); setOnceSet(null); } }} />
         </View>
-        <DateTimeField label="Deadline" mode="date" value={deadline} minimumDate={new Date(Date.now() + DAY)} onChange={d => { setDeadline(d); setQuick(null); setOnceSet(null); }} />
+        {!quick ? <DateTimeField label="Deadline" mode="date" value={deadline} minimumDate={new Date(Date.now() + DAY)} onChange={d => { setDeadline(d); setQuick(null); setOnceSet(null); }} /> : null}
       </Sheet>
-      <Sheet open={sheet === 'schedule'} title="Schedule" onClose={() => setSheet(null)}>
-        <View style={{ flexDirection: 'row', gap: S.s1 }}>
-          <View style={{ flex: 1 }}><Chip label="Repeat" on={mode === 'repeat'} onPress={() => setMode('repeat')} /></View>
-          <View style={{ flex: 1 }}><Chip label="Once" on={mode === 'once'} onPress={() => setMode('once')} /></View>
+      <Sheet open={sheet === 'schedule'} title="Schedule" action="Set schedule" onClose={() => setSheet(null)}>
+        <View>
+          <SheetOption icon={<RepeatIcon size={22} color={p.ink} />} label="Repeat every week" sub={days.length ? daysLabel(days) : 'Pick the days below'} on={mode === 'repeat'} onPress={() => setMode('repeat')} />
+          <SheetOption icon={<CalendarIcon size={22} color={p.ink} />} label="Once" sub={`On ${fdate(+onceDate)}`} on={mode === 'once'} onPress={() => setMode('once')} last />
         </View>
         {mode === 'repeat' ? (
           <View style={{ flexDirection: 'row', gap: S.s1 }}>

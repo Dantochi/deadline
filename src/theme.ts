@@ -50,11 +50,13 @@ export const S = { s1: 4, s2: 8, s3: 12, s4: 16, s5: 24, s6: 32, s7: 48, s8: 64,
 // 16 primary buttons were capsules. Inside a rounded container, keep corners smaller than the container's.
 //   xs   6  day cells, tags, swatches        md 16  cards, option rows, settings groups, toasts
 //   sm  12  text inputs, date field, tiles    lg 24  centred dialogs
-//   xl  32  bottom sheets                     pill   buttons, chips, steppers, segmented controls
-export const R = { xs: 6, sm: 12, md: 16, lg: 24, xl: 32, pill: 999 };
+//   xl  32  bottom sheets                     pill   small actions, chips, steppers, segmented controls
+//   btn  8  full-size buttons: Uber's look, a squarish 8-pt corner on a 56-pt button (measured on Mobbin)
+export const R = { xs: 6, sm: 12, md: 16, lg: 24, xl: 32, pill: 999, btn: 8 };
 // Containers also set borderCurve: 'continuous' (iOS squircle corners, as system and Mobbin apps draw them;
 // Android ignores it).
-export const BTN = { m: 48, l: 56 };
+// Button heights, after Uber: full-size actions 56, small inline actions 36 (a capsule).
+export const BTN = { s: 36, m: 56 };
 
 // Type scale: one ratio (x1.125, a "major second") from the 17pt body size, so every size relates to every other.
 // Line heights sit on the 4pt grid (13 uses 18 for readable small text). Ratio consistency, not any "magic" ratio,
