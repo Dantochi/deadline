@@ -10,7 +10,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Path, Rect } from 'react-native-svg';
 import { Btn, Txt, haptic } from './ui';
 import { useReduceMotion } from './Motion';
-import { F, S, usePalette } from '../theme';
+import { F, R, S, usePalette } from '../theme';
 
 export const MicIcon = ({ color, size = 22 }: { color: string; size?: number }) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={1.9} strokeLinecap="round">
@@ -119,7 +119,7 @@ export function VoiceSheet({ open, onClose, onResult }: { open: boolean; onClose
         <View style={{ height: 220, alignItems: 'center', justifyContent: 'center' }}>
           <Animated.View style={{ transform: [{ scale: pulse }] }}>
             <Pressable accessibilityRole="button" accessibilityLabel={listening ? 'Stop listening' : 'Start listening'} onPress={() => (listening ? stop() : start())}
-              style={{ width: 96, height: 96, borderRadius: 48, alignItems: 'center', justifyContent: 'center', backgroundColor: listening ? p.redInk : p.ink }}>
+              style={{ width: 96, height: 96, borderRadius: R.lg, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center', backgroundColor: listening ? p.redInk : p.ink }}>
               <MicIcon color={p.bg} size={36} />
             </Pressable>
           </Animated.View>

@@ -39,7 +39,7 @@ export function Intro({ art, title, benefits, action, onAction, footer }: {
   );
 }
 
-export type ArtKind = 'backup' | 'partner' | 'dictation';
+export type ArtKind = 'backup' | 'partner' | 'dictation' | 'dates';
 
 /** A small illustration for a feature, on a soft panel. Decorative: hidden from screen readers. */
 export function Art({ kind, height = 168 }: { kind: ArtKind; height?: number }) {
@@ -79,6 +79,10 @@ export function Art({ kind, height = 168 }: { kind: ArtKind; height?: number }) 
       </G>
     );
     body = <G>{week(28, 26, p.lived, 5)}{week(116, 86, p.ink, 3)}</G>;
+  } else if (kind === 'dates') {
+    // A stretch of the life grid with a few weeks marked in event colours.
+    const marks: Record<number, string> = { 9: '#4C8DFF', 23: '#FF5FA2', 24: '#FF5FA2', 25: '#FF5FA2', 41: '#D9B48F', 58: '#7B6CFF', 63: '#3FC5F0', 87: '#3FC5F0', 104: '#B26BFF' };
+    body = cells(13, 39, 20, 6, 12, i => marks[i] ?? (i < 54 ? p.lived : p.raise));
   } else {
     const bars = [10, 18, 28, 16, 34, 22, 12, 26, 8];
     body = (
@@ -92,7 +96,7 @@ export function Art({ kind, height = 168 }: { kind: ArtKind; height?: number }) 
   }
   return (
     <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
-      style={{ height, borderRadius: R.md, borderCurve: 'continuous', backgroundColor: p.bg, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }}>
+      style={{ height, borderRadius: R.md, borderCurve: 'continuous', backgroundColor: p.raise2, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }}>
       <Svg width="100%" height="100%" viewBox="0 0 320 168" preserveAspectRatio="xMidYMid meet">{body}</Svg>
     </View>
   );

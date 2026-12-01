@@ -197,7 +197,7 @@ export default function NewTask() {
         {/* Close on the left, a quiet screen name: the task's own title is the largest thing on the screen. */}
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: S.s1, paddingHorizontal: S.page, paddingTop: S.s2 }}>
           <Tap accessibilityRole="button" accessibilityLabel="Close" onPress={() => router.back()} hitSlop={6}
-            style={({ pressed, focused }) => ({ width: 44, height: 44, marginLeft: -12, borderRadius: 22, alignItems: 'center', justifyContent: 'center',
+            style={({ pressed, focused }) => ({ width: 44, height: 44, marginLeft: -12, borderRadius: R.btn, alignItems: 'center', justifyContent: 'center',
               backgroundColor: pressed ? p.raise2 : 'transparent', borderWidth: 2, borderColor: focused ? p.dim : 'transparent' })}>
             <CloseIcon color={p.dim} />
           </Tap>
@@ -214,7 +214,7 @@ export default function NewTask() {
                 paddingVertical: S.s2, paddingHorizontal: S.s3, marginHorizontal: -S.s3, borderRadius: R.sm, borderWidth: 2,
                 borderColor: typing ? tint(p.ink, 0.3) : 'transparent', backgroundColor: glow.title ? tint(statusColor(p, 'green')) : 'transparent' }, WEB_NO_OUTLINE]} />
             <Tap accessibilityRole="button" accessibilityLabel="Say the task" onPress={() => setVoiceOpen(true)} hitSlop={6}
-              style={({ pressed, hovered, focused }) => ({ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center',
+              style={({ pressed, hovered, focused }) => ({ width: 44, height: 44, borderRadius: R.btn, alignItems: 'center', justifyContent: 'center',
                 backgroundColor: pressed || hovered ? p.line : p.raise2, borderWidth: 2, borderColor: focused ? p.dim : 'transparent' })}>
               <MicIcon color={p.ink} />
             </Tap>
@@ -353,7 +353,7 @@ export default function NewTask() {
             const on = quick?.u === u, n = on ? quick.n : 1;
             const stepper = (d: number, glyph: string, label: string) => (
               <Tap accessibilityRole="button" accessibilityLabel={label} hitSlop={4} onPress={() => pickQuick(u, n + d)}
-                style={({ pressed }) => ({ width: 36, height: 36, borderRadius: R.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: pressed ? p.line : p.raise2 })}>
+                style={({ pressed }) => ({ width: 36, height: 36, borderRadius: R.btn, alignItems: 'center', justifyContent: 'center', backgroundColor: pressed ? p.line : p.raise2 })}>
                 <Txt style={{ fontFamily: F.uiBold, fontSize: 18, lineHeight: 22 }}>{glyph}</Txt>
               </Tap>
             );

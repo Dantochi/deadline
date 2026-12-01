@@ -15,7 +15,7 @@ export function Glass({ radius = R.md, style, children, ...rest }: ViewProps & {
   );
 }
 
-/** A glass pill of equal segments with an indicator that slides to the chosen one. */
+/** A rectangular segmented control (8-pt corners, as Uber's controls) of equal segments with an indicator that slides to the chosen one. */
 export function GlassSegment<T extends string>({ options, value, onChange, height = 34, fontSize = 14, style, labels }: {
   options: readonly T[]; value: T; onChange: (v: T) => void; height?: number; fontSize?: number; style?: StyleProp<ViewStyle>;
   labels?: Partial<Record<T, string>>; // accessibility names, e.g. W → Weeks
@@ -34,10 +34,10 @@ export function GlassSegment<T extends string>({ options, value, onChange, heigh
   const seg = w / options.length;
   const pad = 3;
   return (
-    <Glass radius={height / 2} style={[{ height, flexDirection: 'row' }, style]} onLayout={e => setW(e.nativeEvent.layout.width)} accessibilityRole="tablist">
+    <Glass radius={R.btn} style={[{ height, flexDirection: 'row' }, style]} onLayout={e => setW(e.nativeEvent.layout.width)} accessibilityRole="tablist">
       {w ? (
         <Animated.View pointerEvents="none" style={{
-          position: 'absolute', top: pad, bottom: pad, left: pad, width: seg - pad * 2, borderRadius: (height - pad * 2) / 2,
+          position: 'absolute', top: pad, bottom: pad, left: pad, width: seg - pad * 2, borderRadius: R.btn - 2,
           backgroundColor: p.ink, transform: [{ translateX: x.interpolate({ inputRange: [0, 1], outputRange: [0, seg] }) }],
         }} />
       ) : null}

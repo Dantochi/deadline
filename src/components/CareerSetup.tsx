@@ -99,7 +99,7 @@ export function CareerSetup({ initial, onDone, doneLabel = 'Save' }: {
                     <Txt style={{ fontFamily: F.uiSemi }} numberOfLines={1}>{c.name}</Txt>
                     <Txt variant="small" dim numberOfLines={1}>{KIND[c.kind] ?? 'Creator'}{c.works[0] ? ` · ${c.works[0].title}` : ''}</Txt>
                   </View>
-                  <View style={{ width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: on ? p.ink : p.line, backgroundColor: on ? p.ink : 'transparent' }}>
+                  <View style={{ width: 24, height: 24, borderRadius: R.xs, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: on ? p.ink : p.line, backgroundColor: on ? p.ink : 'transparent' }}>
                     {on ? <CheckIcon size={14} color={p.bg} /> : null}
                   </View>
                 </Pressable>

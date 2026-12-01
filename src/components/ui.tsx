@@ -40,7 +40,7 @@ export function DateTitle({ date, size = T.xl, month = 'long', style, color }: {
 
 type BtnProps = PressableProps & { label: string; icon?: ReactNode; kind?: 'primary' | 'pill' | 'ghost'; size?: 'm' | 's'; danger?: boolean; style?: StyleProp<ViewStyle> };
 /** Buttons after Uber: full size is 56 tall with an 8-pt corner, black for the main action and grey-filled for the
- *  rest (never outlined); `size="s"` is a 36-tall capsule for small inline actions (Edit, Open, Do again). */
+ *  rest (never outlined); `size="s"` is 36 tall, the same 8-pt corner, for small inline actions (Edit, Open, Do again). */
 export function Btn({ label, icon, kind = 'pill', size = 'm', danger, style, onPress, disabled, ...rest }: BtnProps) {
   const p = usePalette();
   const primary = kind === 'primary';
@@ -55,7 +55,7 @@ export function Btn({ label, icon, kind = 'pill', size = 'm', danger, style, onP
       onPress={e => { haptic.tick(); onPress?.(e); }}
       style={({ pressed }) => [
         styles.btn,
-        { minHeight: size === 's' ? BTN.s : BTN.m, borderRadius: size === 's' ? R.pill : R.btn, paddingHorizontal: size === 's' ? 14 : 20,
+        { minHeight: size === 's' ? BTN.s : BTN.m, borderRadius: R.btn, paddingHorizontal: size === 's' ? 14 : 20,
           backgroundColor: off && kind !== 'ghost' ? p.raise2 : primary ? p.ink : kind === 'pill' ? (pressed ? p.line : p.raise2) : pressed ? p.raise2 : 'transparent',
           opacity: primary && pressed ? 0.86 : 1, transform: [{ scale: pressed ? 0.98 : 1 }] },
         style,
@@ -170,6 +170,6 @@ export function Section({ label, st, count, children }: { label?: string; st?: S
 
 const styles = StyleSheet.create({
   btn: { borderCurve: 'continuous', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
-  chip: { minHeight: 44, paddingHorizontal: 18, borderRadius: R.pill, borderCurve: 'continuous', borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  chip: { minHeight: 44, paddingHorizontal: 16, borderRadius: R.btn, borderCurve: 'continuous', borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   toast: { position: 'absolute', left: 20, right: 20, bottom: 110, borderRadius: R.md, borderCurve: 'continuous', paddingHorizontal: 18, paddingVertical: 14 },
 });

@@ -37,6 +37,13 @@ export function usePalette(): Palette {
 /** A colour as a soft wash: the hex colour at `alpha` (default 14%), for tinted fills behind ink text. */
 export const tint = (hex: string, alpha = 0.14) => `${hex.slice(0, 7)}${Math.round(alpha * 255).toString(16).padStart(2, '0')}`;
 
+/** Ink or white, whichever has more contrast on a coloured fill (WCAG relative luminance). */
+export function onColor(hex: string, ink = '#0F1113', white = '#FFFFFF') {
+  const lum = (h: string) => { const c = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255).map(v => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
+  const ratio = (a: string, b: string) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+  return ratio(hex, ink) >= ratio(hex, white) ? ink : white;
+}
+
 export function statusColor(p: Palette, st: Status, ink = false) {
   if (st === 'paused' || st === 'done') return p.dim;
   return ink ? p[`${st}Ink`] : p[st];
@@ -50,8 +57,9 @@ export const S = { s1: 4, s2: 8, s3: 12, s4: 16, s5: 24, s6: 32, s7: 48, s8: 64,
 // 16 primary buttons were capsules. Inside a rounded container, keep corners smaller than the container's.
 //   xs   6  day cells, tags, swatches        md 16  cards, option rows, settings groups, toasts
 //   sm  12  text inputs, date field, tiles    lg 24  centred dialogs
-//   xl  32  bottom sheets                     pill   small actions, chips, steppers, segmented controls
-//   btn  8  full-size buttons: Uber's look, a squarish 8-pt corner on a 56-pt button (measured on Mobbin)
+//   xl  32  bottom sheets
+//   btn  8  every button and control, any size: Uber's rectangular look (an 8-pt corner, measured on Mobbin).
+//           No pill shapes on anything tappable; `pill` is kept for non-interactive shapes only.
 export const R = { xs: 6, sm: 12, md: 16, lg: 24, xl: 32, pill: 999, btn: 8 };
 // Containers also set borderCurve: 'continuous' (iOS squircle corners, as system and Mobbin apps draw them;
 // Android ignores it).

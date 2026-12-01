@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 import { PlusIcon } from './icons';
 import { Txt, haptic } from './ui';
-import { F, S, usePalette } from '../theme';
+import { F, R, S, usePalette } from '../theme';
 
 const FlagIcon = ({ color }: { color: string }) => (
   <Svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round"><Path d="M6 21V4M6 4h11l-2 4 2 4H6" /></Svg>
@@ -28,7 +28,7 @@ function Fab({ size, label, icon, onPress, solid }: { size: number; label: strin
       ) : null}
       <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={() => { if (shown.current) return; haptic.tick(); onPress(); }}
         onLongPress={() => { haptic.tick(); show(true); }} onPressOut={() => { if (shown.current) setTimeout(() => show(false), 900); }} delayLongPress={350}
-        style={({ pressed }) => ({ width: size, height: size, borderRadius: size / 2, alignItems: 'center', justifyContent: 'center',
+        style={({ pressed }) => ({ width: size, height: size, borderRadius: R.md, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center',
           backgroundColor: solid ? p.ink : p.bar, borderWidth: solid ? 0 : 1, borderColor: p.glassEdge, borderTopColor: solid ? undefined : p.glassHi, transform: [{ scale: pressed ? 0.94 : 1 }],
           shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 4 })}>
         {icon}

@@ -12,7 +12,7 @@ import { MicIcon } from './Voice';
 import { Txt, haptic } from './ui';
 import { useStore } from '../lib/store';
 import { DictationError, dictate, dictationAvailable } from '../lib/dictate';
-import { F, S, usePalette } from '../theme';
+import { F, R, S, usePalette } from '../theme';
 
 /** Small files for speech: one channel, 16 kHz, AAC at 32 kbps in an MPEG-4 (.m4a) container. */
 const SPEECH: RecordingOptions = {
@@ -191,12 +191,12 @@ export function DictationButton({ onTranscript, onActive, size = 44, style }: {
         </Pressable>
         <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
           <Animated.View pointerEvents="none" style={{
-            position: 'absolute', width: size, height: size, borderRadius: size / 2, borderWidth: 2, borderColor: p.redInk,
+            position: 'absolute', width: size, height: size, borderRadius: R.btn, borderWidth: 2, borderColor: p.redInk,
             opacity: ring.interpolate({ inputRange: [0, 1], outputRange: [0.8, 0] }),
             transform: [{ scale: ring.interpolate({ inputRange: [0, 1], outputRange: [1, 1.6] }) }],
           }} />
           <Pressable accessibilityRole="button" accessibilityLabel="Stop and transcribe" hitSlop={6} onPressIn={onPressIn} onPressOut={onPressOut}
-            style={({ pressed }) => ({ width: size, height: size, borderRadius: size / 2, alignItems: 'center', justifyContent: 'center', backgroundColor: p.redInk, transform: [{ scale: pressed ? 0.94 : 1 }] })}>
+            style={({ pressed }) => ({ width: size, height: size, borderRadius: R.btn, alignItems: 'center', justifyContent: 'center', backgroundColor: p.redInk, transform: [{ scale: pressed ? 0.94 : 1 }] })}>
             <View style={{ width: 14, height: 14, borderRadius: 3, backgroundColor: p.bg }} />
           </Pressable>
         </View>
@@ -209,7 +209,7 @@ export function DictationButton({ onTranscript, onActive, size = 44, style }: {
       {consent}
       {recording ? (
         <Animated.View pointerEvents="none" style={{
-          position: 'absolute', width: size, height: size, borderRadius: size / 2, borderWidth: 2, borderColor: p.redInk,
+          position: 'absolute', width: size, height: size, borderRadius: R.btn, borderWidth: 2, borderColor: p.redInk,
           opacity: ring.interpolate({ inputRange: [0, 1], outputRange: [0.8, 0] }),
           transform: [{ scale: ring.interpolate({ inputRange: [0, 1], outputRange: [1, 1.6] }) }],
         }} />
@@ -217,7 +217,7 @@ export function DictationButton({ onTranscript, onActive, size = 44, style }: {
       <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityHint={recording ? 'Tap or let go to stop and transcribe' : 'Tap to start, or hold to talk'}
         accessibilityState={{ busy, disabled: busy }} disabled={busy} hitSlop={6} onPressIn={onPressIn} onPressOut={onPressOut}
         style={({ pressed }) => ({
-          width: size, height: size, borderRadius: size / 2, alignItems: 'center', justifyContent: 'center',
+          width: size, height: size, borderRadius: R.btn, alignItems: 'center', justifyContent: 'center',
           backgroundColor: recording ? p.redInk : p.raise2, transform: [{ scale: pressed ? 0.94 : 1 }],
         })}>
         {busy ? <ActivityIndicator size="small" color={p.ink} /> : <MicIcon color={recording ? p.bg : p.ink} size={Math.round(size * 0.48)} />}

@@ -85,3 +85,25 @@ export function eventDistance(ev: LifeEvent, now = new Date()): { days: number; 
   const label = ago === 1 ? 'Yesterday' : ago < 60 ? `${ago} days ago` : monthsBetween(end, today) < 12 ? `${n(Math.max(2, monthsBetween(end, today)), 'month')} ago` : `${n(Math.floor(monthsBetween(end, today) / 12), 'year')} ago`;
   return { days: -ago, label, past: true };
 }
+
+/** The occurrence a date is about now: the next (or current) one for yearly dates, otherwise the date itself. Used
+ *  to group the list by month. */
+export function eventOccurrence(ev: LifeEvent, now = new Date()): Date {
+  const start = at(ev.date);
+  if (!ev.yearly) return start;
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const len = ev.end ? dayDiff(at(ev.end), start) : 0;
+  const s = new Date(today.getFullYear(), start.getMonth(), start.getDate());
+  return +s + len * DAY < +today ? new Date(today.getFullYear() + 1, start.getMonth(), start.getDate()) : s;
+}
+
+/** The distance as a big number and its unit, for the countdown tile: { value: '16', unit: 'days' }, '3' 'years ago',
+ *  or value '' with unit 'Today' / 'Now'. */
+export function eventCount(ev: LifeEvent, now = new Date()): { value: string; unit: string } {
+  const d = eventDistance(ev, now);
+  if (d.days === 0) return { value: '', unit: d.label };
+  if (d.label === 'Tomorrow') return { value: '1', unit: 'day' };
+  if (d.label === 'Yesterday') return { value: '1', unit: 'day ago' };
+  const m = d.label.match(/(\d+) (\w+)( ago)?/);
+  return m ? { value: m[1], unit: `${m[2]}${m[3] ?? ''}` } : { value: '', unit: d.label };
+}

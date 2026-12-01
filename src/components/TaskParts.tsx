@@ -120,7 +120,7 @@ export function TaskRow({ t, date }: { t: Task; date?: string }) {
           {/* A circle to finish the task in one tap (with Undo), in the status colour, keeping the shape cue inside. */}
           <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: !!t.done }} accessibilityLabel={t.done ? `Mark ${t.title} as not done` : `Mark ${t.title} as done`}
             hitSlop={10} onPress={() => toggleDone(t)}
-            style={({ pressed }) => ({ width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center', borderWidth: 2,
+            style={({ pressed }) => ({ width: 24, height: 24, borderRadius: 6, alignItems: 'center', justifyContent: 'center', borderWidth: 2,
               borderColor: t.done ? statusColor(p, 'green') : ring, backgroundColor: t.done ? statusColor(p, 'green') : 'transparent', transform: [{ scale: pressed ? 0.9 : 1 }] })}>
             {t.done ? <CheckIcon size={14} color={p.bg} /> : <StatusDot st={st} shapes={state.shapes} size={7} />}
           </Pressable>
@@ -136,7 +136,7 @@ export function TaskRow({ t, date }: { t: Task; date?: string }) {
           ) : <>
             <Txt numberOfLines={1} style={{ flex: 1 }}>{t.title}</Txt>
             {/* Time left as a tinted pill, so urgency scans down the list. */}
-            <View style={{ height: 26, paddingHorizontal: S.s2, borderRadius: 13, justifyContent: 'center', backgroundColor: pill ? tint(statusColor(p, pill)) : p.raise2 }}>
+            <View style={{ height: 26, paddingHorizontal: S.s2, borderRadius: 6, justifyContent: 'center', backgroundColor: pill ? tint(statusColor(p, pill)) : p.raise2 }}>
               <Txt variant="small" style={{ fontFamily: F.uiSemi, fontVariant: ['tabular-nums'] }} color={pill ? statusColor(p, pill, true) : p.dim}>{label}</Txt>
             </View>
           </>}
@@ -144,7 +144,7 @@ export function TaskRow({ t, date }: { t: Task; date?: string }) {
         {menu ? (
           <View style={{ paddingBottom: S.s3, paddingLeft: 12 + S.s4, flexDirection: 'row' }}>
             <Pressable accessibilityRole="button" onPress={() => { haptic.tick(); setMenu(false); router.push({ pathname: '/hours', params: { date: date ?? ymd(new Date()) } }); }}>
-              <Glass radius={22} style={{ height: 44, paddingHorizontal: S.s4, justifyContent: 'center' }}>
+              <Glass radius={R.btn} style={{ height: 44, paddingHorizontal: S.s4, justifyContent: 'center' }}>
                 <Txt style={{ fontFamily: F.uiSemi }}>View on timeline</Txt>
               </Glass>
             </Pressable>

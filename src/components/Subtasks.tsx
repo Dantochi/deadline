@@ -6,7 +6,7 @@ import { Pressable, TextInput, View } from 'react-native';
 import { CheckIcon } from './icons';
 import { Txt, haptic, useToast } from './ui';
 import { uid, useStore, type Step, type Task } from '../lib/store';
-import { F, S, statusColor, usePalette } from '../theme';
+import { F, R, S, statusColor, usePalette } from '../theme';
 
 export function Subtasks({ t }: { t: Task }) {
   const { updateTask } = useStore();
@@ -58,7 +58,7 @@ export function Subtasks({ t }: { t: Task }) {
           <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: st.done }} accessibilityLabel={st.title} hitSlop={8}
             onPress={() => { haptic.tick(); set(s => s.map(x => (x.id === st.id ? { ...x, done: !x.done } : x))); }}
             style={{ width: 44, height: 48, justifyContent: 'center' }}>
-            <View style={{ width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: st.done ? green : p.dim, backgroundColor: st.done ? green : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
+            <View style={{ width: 22, height: 22, borderRadius: R.xs, borderWidth: 2, borderColor: st.done ? green : p.dim, backgroundColor: st.done ? green : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
               {st.done ? <CheckIcon color={p.bg} size={14} /> : null}
             </View>
           </Pressable>
