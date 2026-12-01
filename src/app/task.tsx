@@ -5,12 +5,12 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { CheckIcon, CloseIcon, PauseIcon, PlayIcon, UndoIcon } from '../components/icons';
+import { CheckIcon, CloseIcon, PauseIcon, PlayIcon, RepeatIcon, UndoIcon } from '../components/icons';
 import { Diary } from '../components/Diary';
 import { Glass } from '../components/Glass';
 import { Subtasks } from '../components/Subtasks';
 import { useDeleteTask } from '../components/TaskParts';
-import { BoxStrip, Chip, StatusDot, Txt, haptic, useToast } from '../components/ui';
+import { BoxStrip, Btn, StatusDot, Txt, haptic, useToast } from '../components/ui';
 import { useStore } from '../lib/store';
 import { DAY, boxesAt, endOfDay, fdate, fshort, info, lastSlot, leftShort, pad, slotLabel } from '../lib/time';
 import { F, S, statusColor, usePalette } from '../theme';
@@ -33,7 +33,7 @@ export default function TaskScreen() {
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: p.bg, alignItems: 'center', justifyContent: 'center', gap: S.s3 }}>
         <Txt dim>This task no longer exists.</Txt>
-        <Chip label="Back" onPress={() => router.back()} />
+        <Btn size="s" label="Back" onPress={() => router.back()} />
       </SafeAreaView>
     );
   }
@@ -120,21 +120,21 @@ export default function TaskScreen() {
           <Txt style={{ fontFamily: F.uiSemi }}>The deadline passed {leftShort(left).replace(' over', '')} ago.</Txt>
           <Txt variant="meta" dim>That happens. Choose what is true now.</Txt>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: S.s2 }}>
-            <Chip label="+3 days" onPress={() => extend(3)} /><Chip label="+1 week" onPress={() => extend(7)} /><Chip label="+2 weeks" onPress={() => extend(14)} />
-            <Chip label="Let go" onPress={() => { updateTask(t.id, x => ({ ...x, done: true, letGo: true, doneAt: Date.now() })); toast('Let go. That time is yours again.'); }} />
+            <Btn size="s" label="+3 days" onPress={() => extend(3)} /><Btn size="s" label="+1 week" onPress={() => extend(7)} /><Btn size="s" label="+2 weeks" onPress={() => extend(14)} />
+            <Btn size="s" label="Let go" onPress={() => { updateTask(t.id, x => ({ ...x, done: true, letGo: true, doneAt: Date.now() })); toast('Let go. That time is yours again.'); }} />
           </View>
         </>) : null}
 
         {ask && !rescheduling ? card(<>
           <Txt>Did your {pad(new Date(ls!).getHours())}:{pad(new Date(ls!).getMinutes())} session happen?</Txt>
-          <View style={{ flexDirection: 'row', gap: S.s2 }}><Chip label="Yes" onPress={() => checkIn(true)} /><Chip label="Not today" onPress={() => checkIn(false)} /></View>
+          <View style={{ flexDirection: 'row', gap: S.s2 }}><Btn size="s" label="Yes" onPress={() => checkIn(true)} /><Btn size="s" label="Not today" onPress={() => checkIn(false)} /></View>
         </>) : null}
         {rescheduling ? card(<>
           <Txt variant="meta">No problem. Missing one session does not undo the others. Find another time:</Txt>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: S.s2 }}>
-            {new Date().getHours() < 18 ? <Chip label="This evening" onPress={() => reserveAt(at(0, 19, 0))} /> : null}
-            <Chip label="Tomorrow, usual time" onPress={() => reserveAt(at(1, uh, um))} />
-            <Chip label="Tomorrow evening" onPress={() => reserveAt(at(1, 19, 0))} />
+            {new Date().getHours() < 18 ? <Btn size="s" label="This evening" onPress={() => reserveAt(at(0, 19, 0))} /> : null}
+            <Btn size="s" label="Tomorrow, usual time" onPress={() => reserveAt(at(1, uh, um))} />
+            <Btn size="s" label="Tomorrow evening" onPress={() => reserveAt(at(1, 19, 0))} />
           </View>
         </>) : null}
 
@@ -158,6 +158,7 @@ export default function TaskScreen() {
         {t.done
           ? act('restore', 'Restore', <UndoIcon color={p.ink} />, () => updateTask(t.id, x => ({ ...x, done: false, letGo: false, doneAt: undefined })))
           : act('done', 'Done', <CheckIcon color={p.ink} />, complete)}
+        {t.done ? act('again', 'Do again', <RepeatIcon color={p.ink} />, () => router.push({ pathname: '/new-task', params: { again: t.id } })) : null}
         {!t.done ? (paused
           ? act('resume', 'Resume', <PlayIcon color={p.ink} />, () => {
             const away = Date.now() - (t.pausedAt ?? Date.now());

@@ -8,7 +8,7 @@ import { Sheet, SheetOption } from '../components/Sheet';
 import { TimeSheet, lenText } from '../components/TimeSheet';
 import { MicIcon, VoiceSheet } from '../components/Voice';
 import { DateTimeField } from '../components/pickers';
-import { Btn, Chip, Txt, haptic, useToast } from '../components/ui';
+import { Btn, Txt, haptic, useToast } from '../components/ui';
 import { aiAvailable, aiParse } from '../lib/ai';
 import { parseTask, type Parsed } from '../lib/parse';
 import { DEFAULT_MINUTES, fromHM, overlaps, suggestTime, toHM } from '../lib/schedule';
@@ -42,14 +42,19 @@ export default function NewTask() {
   const { state, update } = useStore();
   const toast = useToast();
   const p = usePalette();
-  const params = useLocalSearchParams<{ deadline?: string; on?: string; time?: string; edit?: string; voice?: string }>();
+  const params = useLocalSearchParams<{ deadline?: string; on?: string; time?: string; edit?: string; voice?: string; again?: string }>();
   // Editing an existing task: every field starts from it.
   const ed = params.edit ? state.tasks.find(t => t.id === params.edit) : undefined;
-  const [title, setTitle] = useState(ed?.title ?? '');
+  // "Do again" on a finished task: the form starts from it, but saving makes a new task (the old one keeps its
+  // history). The new deadline gives it the same length of time, counted from today.
+  const src = !ed && params.again ? state.tasks.find(t => t.id === params.again) : undefined;
+  const seed = ed ?? src;
+  const [title, setTitle] = useState(seed?.title ?? '');
   const onDate = params.on ? (() => { const [y, m, d] = params.on!.split('-').map(Number); return new Date(y, m - 1, d, 12); })() : null;
   // Opened from a day on the Year screen: that day is the deadline.
   const [deadline, setDeadline] = useState(() => {
     if (ed) return new Date(ed.deadline);
+    if (src) { const d = new Date(Date.now() + Math.max(1, Math.round((src.deadline - src.start) / DAY)) * DAY); d.setHours(12, 0, 0, 0); return d; }
     if (!params.deadline) {
       // From an hour on the Timeline: make sure the deadline isn't before that session.
       const base = new Date(Date.now() + 30 * DAY);
@@ -60,32 +65,32 @@ export default function NewTask() {
     const [y, m, d] = params.deadline.split('-').map(Number); return new Date(y, m - 1, d, 12);
   });
   // Quick deadlines: 1 week, 1 month or 1 year; once one is picked, − and + step it by that unit.
-  const [quick, setQuick] = useState<{ u: Unit; n: number } | null>(ed || params.deadline || params.on ? null : { u: 'month', n: 1 });
+  const [quick, setQuick] = useState<{ u: Unit; n: number } | null>(seed || params.deadline || params.on ? null : { u: 'month', n: 1 });
   const pickQuick = (u: Unit, n: number) => { const v = Math.max(1, Math.min(u === 'week' ? 52 : u === 'month' ? 24 : 10, n)); haptic.tick(); setQuick({ u, n: v }); setDeadline(fromNow(u, v)); setOnceSet(null); };
   // When: always answered. "Repeat" (days of the week) or "Once" (one date). A free time is pre-filled and said
   // to be a suggestion; there is no way to save without a time (Milkman et al. 2011: date *and* time prompts work).
-  const [mode, setMode] = useState<'repeat' | 'once'>(ed ? (ed.slot ? 'repeat' : 'once') : onDate ? 'once' : 'repeat');
-  const [days, setDays] = useState<number[]>(ed?.slot?.days ?? (onDate ? [onDate.getDay()] : [1, 2, 3, 4, 5]));
+  const [mode, setMode] = useState<'repeat' | 'once'>(seed ? (seed.slot ? 'repeat' : 'once') : onDate ? 'once' : 'repeat');
+  const [days, setDays] = useState<number[]>(seed?.slot?.days ?? (onDate ? [onDate.getDay()] : [1, 2, 3, 4, 5]));
   // "Once" has no date box of its own (it repeated the deadline): the session is on the deadline day, unless it
   // came from elsewhere (an existing task, a tapped hour, or a spoken day). Changing the deadline moves it too.
   const [onceSet, setOnceSet] = useState<Date | null>(ed?.oneOff ? new Date(ed.oneOff) : onDate);
   const onceDate = onceSet ?? deadline;
-  const [minutes, setMinutes] = useState(ed?.minutes ?? DEFAULT_MINUTES);
-  const edTime = ed ? (ed.slot?.time ?? (ed.oneOff ? `${pad(new Date(ed.oneOff).getHours())}:${pad(new Date(ed.oneOff).getMinutes())}` : undefined)) : undefined;
+  const [minutes, setMinutes] = useState(seed?.minutes ?? DEFAULT_MINUTES);
+  const edTime = seed ? (seed.slot?.time ?? (seed.oneOff ? `${pad(new Date(seed.oneOff).getHours())}:${pad(new Date(seed.oneOff).getMinutes())}` : undefined)) : undefined;
   const [suggested, setSuggested] = useState(() => edTime ?? params.time ?? suggestTime(state, onDate ? [onDate.getDay()] : [1, 2, 3, 4, 5], DEFAULT_MINUTES));
   const [time, setTime] = useState(() => { const d = new Date(); const m = fromHM(params.time ?? suggested); d.setHours(Math.floor(m / 60), m % 60, 0, 0); return d; });
-  const [touchedTime, setTouchedTime] = useState(!!params.time || !!ed);
+  const [touchedTime, setTouchedTime] = useState(!!params.time || !!ed || !!(src && edTime));
   const [timeOpen, setTimeOpen] = useState(false);
   const [sheet, setSheet] = useState<'deadline' | 'schedule' | null>(null);
-  const [place, setPlace] = useState(ed?.place ?? '');
-  const [more, setMore] = useState(!!(ed?.ifthen || ed?.cue));
-  const [ifthen, setIfthen] = useState(ed?.ifthen ?? '');
-  const [cue, setCue] = useState(ed?.cue ?? '');
+  const [place, setPlace] = useState(seed?.place ?? '');
+  const [more, setMore] = useState(!!(seed?.ifthen || seed?.cue));
+  const [ifthen, setIfthen] = useState(seed?.ifthen ?? '');
+  const [cue, setCue] = useState(seed?.cue ?? '');
   const [err, setErr] = useState('');
   // Voice (or typed) capture: fills the fields below, and shows what it understood so it can be checked.
   const [voiceOpen, setVoiceOpen] = useState(params.voice === '1');
   const [heard, setHeard] = useState<string[]>([]);
-  const [newSteps, setNewSteps] = useState<string[]>([]); // subtasks said by voice, added on save
+  const [newSteps, setNewSteps] = useState<string[]>(() => (src?.steps ?? []).map(x => x.title)); // subtasks said by voice (or copied by Do again), added on save
   const setClock = (hm: string) => { const m = fromHM(hm); const d = new Date(); d.setHours(Math.floor(m / 60), m % 60, 0, 0); setTime(d); };
   // Fills the form from a reading of the sentence. `base` is the form as it was before, so a second reading
   // (Gemini's, after the instant on-phone one) replaces the first instead of mixing with it.
@@ -196,12 +201,12 @@ export default function NewTask() {
               backgroundColor: pressed ? p.raise2 : 'transparent', borderWidth: 2, borderColor: focused ? p.dim : 'transparent' })}>
             <CloseIcon color={p.dim} />
           </Tap>
-          <Txt variant="meta" dim style={{ flex: 1 }}>{ed ? 'Edit task' : 'New task'}</Txt>
+          <Txt variant="meta" dim style={{ flex: 1 }}>{ed ? 'Edit task' : src ? 'Do again' : 'New task'}</Txt>
         </View>
         <ScrollView contentContainerStyle={{ paddingHorizontal: S.page, paddingTop: S.s3, paddingBottom: S.s7, gap: S.s6 }} keyboardShouldPersistTaps="handled">
           {/* The title in open space, no box; a soft ring only while typing. */}
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: S.s2 }}>
-            <TextInput value={title} onChangeText={t => { setTitle(t); setErr(''); }} autoFocus={!voiceOpen && !ed} multiline submitBehavior="blurAndSubmit" returnKeyType="done"
+            <TextInput value={title} onChangeText={t => { setTitle(t); setErr(''); }} autoFocus={!voiceOpen && !seed} multiline submitBehavior="blurAndSubmit" returnKeyType="done"
               onFocus={() => setTyping(true)} onBlur={() => setTyping(false)}
               placeholder={`e.g. ${HINTS[state.focus ?? ''] ?? 'Write chapter three'}`} placeholderTextColor={p.dim} maxFontSizeMultiplier={1.6}
               accessibilityLabel="Task name"
@@ -283,7 +288,7 @@ export default function NewTask() {
                 return (
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: S.s2, height: 44 }}>
                     <Txt variant="small" style={{ flex: 1 }} numberOfLines={2}>Overlaps “{clash[0].title}”. {alt} is free.</Txt>
-                    <Chip label={`Use ${alt}`} onPress={() => { const m = fromHM(alt); const d = new Date(time); d.setHours(Math.floor(m / 60), m % 60, 0, 0); setTime(d); setSuggested(alt); setTouchedTime(true); }} />
+                    <Btn size="s" label={`Use ${alt}`} onPress={() => { const m = fromHM(alt); const d = new Date(time); d.setHours(Math.floor(m / 60), m % 60, 0, 0); setTime(d); setSuggested(alt); setTouchedTime(true); }} />
                   </View>
                 );
               }

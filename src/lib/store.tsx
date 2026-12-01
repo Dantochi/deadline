@@ -63,6 +63,7 @@ export type State = {
   saved?: string[]; // saved Wisdom quotes (quoteKey)
   tabOrder?: TabName[]; // order of the bottom tabs, set in Settings
   dictation?: boolean; // dictation in notes (sends recordings to AssemblyAI); asked before first use
+  checkupDone?: boolean; // the Settings setup checkup was completed and has been dismissed
   aiParse?: boolean; // let Gemini read spoken/typed tasks (sends the sentence to Google); off by default
   career?: Career | null; // Wisdom for your work (or the career a student is heading towards); null = said no
   tasks: Task[];

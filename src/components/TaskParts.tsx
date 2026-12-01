@@ -5,11 +5,11 @@ import { useEffect, useRef, useState } from 'react';
 import { Animated, PanResponder, Pressable, View } from 'react-native';
 import { Glass } from './Glass';
 import { CheckIcon, CloseIcon } from './icons';
-import { StatusDot, Txt, haptic, useToast } from './ui';
+import { Btn, StatusDot, Txt, haptic, useToast } from './ui';
 import { mondayOf, otherSide, usePartner } from '../lib/partner';
 import { reviewDue, weekKey, weekReview } from '../lib/review';
 import { useStore, type Task } from '../lib/store';
-import { info, leftShort, ymd } from '../lib/time';
+import { fshort, info, leftShort, ymd } from '../lib/time';
 import { F, R, S, statusColor, tint, usePalette } from '../theme';
 
 // On Sunday and Monday, until opened or dismissed: a door into the weekly review.
@@ -116,7 +116,7 @@ export function TaskRow({ t, date }: { t: Task; date?: string }) {
         <Pressable accessibilityRole="button" accessibilityLabel={`${t.title}, ${label}`} accessibilityHint="Opens the task. Tap the circle, or swipe right, to mark it done; swipe left to delete."
           onPress={() => { if (menu) return setMenu(false); haptic.tick(); router.push({ pathname: '/task', params: { id: t.id } }); }}
           onLongPress={() => { haptic.ok(); setMenu(true); }} delayLongPress={380}
-          style={({ pressed }) => ({ height: 60, flexDirection: 'row', alignItems: 'center', gap: S.s3, opacity: pressed ? 0.7 : 1 })}>
+          style={({ pressed }) => ({ height: t.done ? 64 : 60, flexDirection: 'row', alignItems: 'center', gap: S.s3, opacity: pressed ? 0.7 : 1 })}>
           {/* A circle to finish the task in one tap (with Undo), in the status colour, keeping the shape cue inside. */}
           <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: !!t.done }} accessibilityLabel={t.done ? `Mark ${t.title} as not done` : `Mark ${t.title} as done`}
             hitSlop={10} onPress={() => toggleDone(t)}
@@ -124,11 +124,22 @@ export function TaskRow({ t, date }: { t: Task; date?: string }) {
               borderColor: t.done ? statusColor(p, 'green') : ring, backgroundColor: t.done ? statusColor(p, 'green') : 'transparent', transform: [{ scale: pressed ? 0.9 : 1 }] })}>
             {t.done ? <CheckIcon size={14} color={p.bg} /> : <StatusDot st={st} shapes={state.shapes} size={7} />}
           </Pressable>
-          <Txt numberOfLines={1} style={[{ flex: 1 }, t.done && { color: p.dim, textDecorationLine: 'line-through' }]}>{t.title}</Txt>
-          {/* Time left as a tinted pill, so urgency scans down the list. */}
-          <View style={{ height: 26, paddingHorizontal: S.s2, borderRadius: 13, justifyContent: 'center', backgroundColor: pill ? tint(statusColor(p, pill)) : p.raise2 }}>
-            <Txt variant="small" style={{ fontFamily: F.uiSemi, fontVariant: ['tabular-nums'] }} color={pill ? statusColor(p, pill, true) : p.dim}>{label}</Txt>
-          </View>
+          {t.done ? (
+            // Past, after Uber's trips: when it ended, and a one-tap "Do again" that opens New task filled in from it.
+            <>
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Txt numberOfLines={1} style={{ color: p.dim, textDecorationLine: 'line-through' }}>{t.title}</Txt>
+                <Txt variant="small" dim>{t.letGo ? 'Let go' : 'Finished'}{t.doneAt ? ` ${fshort(t.doneAt)}` : ''}</Txt>
+              </View>
+              <Btn size="s" label="Do again" accessibilityLabel={`Do ${t.title} again`} onPress={() => router.push({ pathname: '/new-task', params: { again: t.id } })} />
+            </>
+          ) : <>
+            <Txt numberOfLines={1} style={{ flex: 1 }}>{t.title}</Txt>
+            {/* Time left as a tinted pill, so urgency scans down the list. */}
+            <View style={{ height: 26, paddingHorizontal: S.s2, borderRadius: 13, justifyContent: 'center', backgroundColor: pill ? tint(statusColor(p, pill)) : p.raise2 }}>
+              <Txt variant="small" style={{ fontFamily: F.uiSemi, fontVariant: ['tabular-nums'] }} color={pill ? statusColor(p, pill, true) : p.dim}>{label}</Txt>
+            </View>
+          </>}
         </Pressable>
         {menu ? (
           <View style={{ paddingBottom: S.s3, paddingLeft: 12 + S.s4, flexDirection: 'row' }}>

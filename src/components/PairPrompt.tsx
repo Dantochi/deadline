@@ -30,7 +30,7 @@ export function PairPrompt() {
           <Txt dim>A phone signed in to your account is asking to unlock your backup. Approve only if it shows this code:</Txt>
           <Txt accessibilityLabel={`Code ${r.code.split('').join(' ')}`} style={{ fontFamily: F.dot, fontSize: T.x5, lineHeight: 44, textAlign: 'center', marginVertical: S.s2 }}>{r.code}</Txt>
           <Btn kind="primary" label="Approve" disabled={busy} onPress={() => act(true)} />
-          <Btn kind="ghost" label="That’s not my phone" disabled={busy} onPress={() => act(false)} />
+          <Btn label="That’s not my phone" disabled={busy} onPress={() => act(false)} />
         </View>
       </View>
     </Modal>

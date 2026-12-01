@@ -8,7 +8,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Animated, Modal, Pressable, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Path, Rect } from 'react-native-svg';
-import { Btn, Chip, Txt, haptic } from './ui';
+import { Btn, Txt, haptic } from './ui';
 import { useReduceMotion } from './Motion';
 import { F, S, usePalette } from '../theme';
 
@@ -112,7 +112,7 @@ export function VoiceSheet({ open, onClose, onResult }: { open: boolean; onClose
       <SafeAreaView style={{ flex: 1, backgroundColor: p.bg, paddingHorizontal: S.page }}>
         <View style={{ height: 64, flexDirection: 'row', alignItems: 'center' }}>
           <Txt variant="h2" style={{ flex: 1 }}>Say the task</Txt>
-          <Chip label="Cancel" onPress={() => { stop(); onClose(); }} />
+          <Btn size="s" label="Cancel" onPress={() => { stop(); onClose(); }} />
         </View>
         <Txt dim>For example: “Write chapter three by Friday, weekdays at 7am for 45 minutes.”</Txt>
 

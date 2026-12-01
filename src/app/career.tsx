@@ -25,7 +25,7 @@ export default function CareerScreen() {
           <Txt dim>Articles and videos from people in your field, on the Wisdom tab. Only your career and the names you pick are sent to Google to find them.</Txt>
           <CareerSetup initial={state.career} onDone={c => { update(s => ({ ...s, career: c })); haptic.ok(); toast('Saved'); router.back(); }} />
           {state.career ? (
-            <Btn kind="ghost" label="Turn off" onPress={() => { update(s => ({ ...s, career: null })); toast('Wisdom is back to the general collection'); router.back(); }} />
+            <Btn label="Turn off" onPress={() => { update(s => ({ ...s, career: null })); toast('Wisdom is back to the general collection'); router.back(); }} />
           ) : null}
         </ScrollView>
       </KeyboardAvoidingView>

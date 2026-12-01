@@ -73,7 +73,7 @@ export default function Onboarding() {
             {card('My life in weeks', 'Every week you have left, with your deadlines on it.', () => { update(s => ({ ...s, showGrid: true })); setStep(1); })}
             {card('Just my deadlines', 'Countdowns and plans, without the life view.', () => { update(s => ({ ...s, showGrid: false })); setStep(3); })}
             {/* Already use Deadline on another phone, or got a new one: bring everything back from the backup. */}
-            <Btn kind="ghost" label="Restore from my account" onPress={() => router.push({ pathname: '/backup', params: { restore: '1' } })} />
+            <Btn label="Restore from my account" onPress={() => router.push({ pathname: '/backup', params: { restore: '1' } })} />
           </>
         ) : null}
 
@@ -126,7 +126,7 @@ export default function Onboarding() {
           <>
             {heading('Wisdom for your work?', 'Articles and videos from people in your field. Students: pick the career you’re studying for.')}
             <CareerSetup doneLabel="Continue" onDone={c => { update(s => ({ ...s, career: c })); haptic.ok(); setStep(5); }} />
-            <Btn kind="ghost" label="Skip" onPress={() => { update(s => ({ ...s, career: null })); setStep(5); }} />
+            <Btn label="Skip" onPress={() => { update(s => ({ ...s, career: null })); setStep(5); }} />
           </>
         ) : null}
 
@@ -134,7 +134,7 @@ export default function Onboarding() {
           <>
             {heading('Reminders that respect you.', 'Three short digests a day, plus a nudge before each time you reserve. Nothing else.')}
             <Btn kind="primary" label="Allow reminders" onPress={async () => { await askPermission().catch(() => false); finish(); }} />
-            <Btn kind="ghost" label="Not now" onPress={finish} />
+            <Btn label="Not now" onPress={finish} />
           </>
         ) : null}
       </ScrollView>

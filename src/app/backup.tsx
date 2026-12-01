@@ -63,7 +63,7 @@ function Join({ run, restoring }: { run: Run; restoring: boolean }) {
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: S.s2 }}><ActivityIndicator color={p.dim} /><Txt variant="small" dim>Waiting for your other phone…</Txt></View>
           </>
         ) : <ActivityIndicator color={p.dim} />}
-        <Btn kind="ghost" label="Cancel" onPress={() => { cancel?.(); setCancel(null); setCode(''); setMode('choose'); }} />
+        <Btn label="Cancel" onPress={() => { cancel?.(); setCancel(null); setCode(''); setMode('choose'); }} />
       </Block>
     );
   }
@@ -75,7 +75,7 @@ function Join({ run, restoring }: { run: Run; restoring: boolean }) {
           placeholder="word word word …" placeholderTextColor={p.dim} accessibilityLabel="Recovery phrase" textAlignVertical="top" maxFontSizeMultiplier={2}
           style={{ minHeight: 120, borderRadius: R.sm, borderWidth: 1, borderColor: p.line, backgroundColor: p.bg, padding: S.s3, color: p.ink, fontFamily: F.uiMedium, fontSize: T.base, lineHeight: 24 }} />
         <Btn kind="primary" label={restoring ? 'Restore my data' : 'Turn on backup & sync'} onPress={() => run(() => sync.joinWithPhrase(phrase), restoring ? 'Restored' : 'Backup & sync is on')} />
-        <Btn kind="ghost" label="Back" onPress={() => setMode('choose')} />
+        <Btn label="Back" onPress={() => setMode('choose')} />
       </Block>
     );
   }

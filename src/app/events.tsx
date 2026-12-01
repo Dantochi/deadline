@@ -91,12 +91,12 @@ function Editor({ initial, onDone }: { initial: LifeEvent; onDone: () => void })
       <View style={{ gap: S.s1 }}>
         <Btn kind="primary" label={exists ? 'Save changes' : 'Add to my life grid'} onPress={save} />
         {exists ? (
-          <Btn kind="ghost" label={armDelete ? 'Tap again to delete' : 'Delete this date'} style={{ minHeight: 44 }} onPress={() => {
+          <Btn danger label={armDelete ? 'Tap again to delete' : 'Delete this date'} onPress={() => {
             if (!armDelete) { setArmDelete(true); haptic.warn(); return; }
             update(s => ({ ...s, events: (s.events ?? []).filter(e => e.id !== ev.id) }));
             onDone();
           }} />
-        ) : <Btn kind="ghost" label="Cancel" style={{ minHeight: 44 }} onPress={onDone} />}
+        ) : <Btn label="Cancel" onPress={onDone} />}
       </View>
     </View>
   );

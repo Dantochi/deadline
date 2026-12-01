@@ -10,6 +10,7 @@ import { aiAvailable } from '../lib/ai';
 import { statusLine, useSync } from '../lib/cloud';
 import { usePartner } from '../lib/partner';
 import { BellIcon, BookIcon, CalendarIcon, ChevronIcon, ClockIcon, CloseIcon, CloudIcon, ContrastIcon, EyeIcon, GridIcon, HourglassIcon, ImageIcon, ListIcon, MicLineIcon, PeopleIcon, PersonIcon, PhonesIcon, ReviewIcon, ShapesIcon, SparkleIcon, TrashIcon, UndoIcon } from '../components/icons';
+import { Checkup, useCheckItems } from '../components/Checkup';
 import { ListRow } from '../components/ListRow';
 import { DEFAULT_STATE, TAB_TITLES, fixTabOrder, useStore } from '../lib/store';
 import { addYears, pad, parseBirth, slotLabel, ymd } from '../lib/time';
@@ -56,6 +57,11 @@ export default function Settings() {
       : partner.outgoing ? `Waiting for @${partner.outgoing.toUsername}`
         : 'One person who sees your week every Sunday';
   useEffect(() => { permissionStatus().then(setPerm).catch(() => setPerm('unknown')); }, []);
+  const allowNotifications = async () => {
+    if (perm === 'denied') return Linking.openSettings();
+    setPerm((await askPermission()) ? 'granted' : 'denied');
+  };
+  const checks = useCheckItems({ notifications: perm === 'granted', onNotifications: allowNotifications, backup: sync.on, partner: !!partner.active });
 
   const group = (label: string, children: ReactNode) => (
     // Bold sentence-case section headings (Uber), groups set apart by space; rows inside share hairlines.
@@ -72,6 +78,7 @@ export default function Settings() {
         </Pressable>
       </View>
       <ScrollView contentContainerStyle={{ paddingHorizontal: S.page, paddingBottom: S.s8 }}>
+        <Checkup items={checks} />
         {group('You', <>
           <ListRow icon={c => <PersonIcon color={c} />} title="Date of birth"
             right={<View style={{ minWidth: 150 }}><DateTimeField label="Date of birth" mode="date" value={parseBirth(state.birth)} maximumDate={new Date()}
@@ -146,10 +153,7 @@ export default function Settings() {
           <ListRow icon={c => <BellIcon color={c} />} title="Notifications"
             sub={perm === 'granted' ? (nextReminderLabel(state) ?? 'Allowed') : perm === 'denied' ? 'Turned off in phone settings' : 'Not allowed yet'}
             right={perm === 'granted' ? <Txt variant="meta" dim>On</Txt>
-              : <Btn size="s" label={perm === 'denied' ? 'Open settings' : 'Allow'} onPress={async () => {
-                if (perm === 'denied') return Linking.openSettings();
-                setPerm((await askPermission()) ? 'granted' : 'denied');
-              }} />} />
+              : <Btn size="s" label={perm === 'denied' ? 'Open settings' : 'Allow'} onPress={allowNotifications} />} />
           <ListRow icon={c => <ClockIcon color={c} />} title="Digest times" sub="Everything arrives together, three times a day" last
             below={<>
               <View style={{ flexDirection: 'row', gap: S.s2 }}>

@@ -38,10 +38,10 @@ export function DateTitle({ date, size = T.xl, month = 'long', style, color }: {
   );
 }
 
-type BtnProps = PressableProps & { label: string; icon?: ReactNode; kind?: 'primary' | 'pill' | 'ghost'; size?: 'm' | 's'; style?: StyleProp<ViewStyle> };
+type BtnProps = PressableProps & { label: string; icon?: ReactNode; kind?: 'primary' | 'pill' | 'ghost'; size?: 'm' | 's'; danger?: boolean; style?: StyleProp<ViewStyle> };
 /** Buttons after Uber: full size is 56 tall with an 8-pt corner, black for the main action and grey-filled for the
  *  rest (never outlined); `size="s"` is a 36-tall capsule for small inline actions (Edit, Open, Do again). */
-export function Btn({ label, icon, kind = 'pill', size = 'm', style, onPress, disabled, ...rest }: BtnProps) {
+export function Btn({ label, icon, kind = 'pill', size = 'm', danger, style, onPress, disabled, ...rest }: BtnProps) {
   const p = usePalette();
   const primary = kind === 'primary';
   // Disabled: a grey fill with grey text that still reads (4.7:1 light, 5:1 dark), not a faded button, because
@@ -63,7 +63,7 @@ export function Btn({ label, icon, kind = 'pill', size = 'm', style, onPress, di
       {...rest}
     >
       {icon}
-      <Txt style={{ fontFamily: F.uiSemi, fontSize: size === 's' ? T.md : T.base, lineHeight: size === 's' ? 20 : 22 }} color={off ? p.dim : primary ? p.bg : p.ink}>{label}</Txt>
+      <Txt style={{ fontFamily: F.uiSemi, fontSize: size === 's' ? T.md : T.base, lineHeight: size === 's' ? 20 : 22 }} color={off ? p.dim : primary ? p.bg : danger ? p.redInk : p.ink}>{label}</Txt>
     </Pressable>
   );
 }
