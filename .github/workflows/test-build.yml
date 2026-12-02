@@ -89,6 +89,12 @@ jobs:
           path: dist/deadline-${{ inputs.platform }}.*
           retention-days: 14
 
+      - name: Say where the app is
+        if: ${{ !inputs.distribute }}
+        run: |
+          echo "### ✅ Built" >> "$GITHUB_STEP_SUMMARY"
+          echo "Not sent to testers (unticked). Download the app from **Artifacts** below (deadline-${{ inputs.platform }})." >> "$GITHUB_STEP_SUMMARY"
+
       - name: Send to Firebase App Distribution
         if: inputs.distribute
         env:
@@ -97,10 +103,17 @@ jobs:
           FIREBASE_IOS_APP_ID: ${{ secrets.FIREBASE_IOS_APP_ID }}
           RELEASE_NOTES: ${{ inputs.notes }}
         run: |
+          # A missing secret is a setup gap, not a broken build: warn (the run stays green) and say where the app is.
+          # With the secret set, any failure to upload or distribute still fails the run: distribute.sh only
+          # passes when Firebase confirms it was sent to the testers group.
           if [ -z "$FIREBASE_SERVICE_ACCOUNT" ]; then
-            echo "::error::The FIREBASE_SERVICE_ACCOUNT secret is not set, so the app can't be sent to testers. The app is still attached to this run (Summary → Artifacts). Add the secret (a Firebase service-account JSON key) or run with 'Send to testers' unticked."
-            exit 1
+            echo "::warning::Not sent to testers: the FIREBASE_SERVICE_ACCOUNT secret isn't set. The app is attached to this run (Summary → Artifacts)."
+            echo "### ⚠️ Built, not sent to testers" >> "$GITHUB_STEP_SUMMARY"
+            echo "The FIREBASE_SERVICE_ACCOUNT secret isn't set. Download the app from **Artifacts** below (deadline-${{ inputs.platform }})." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
           fi
           printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$RUNNER_TEMP/firebase-sa.json"
           export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/firebase-sa.json"
           BUILD_FILE="$(ls dist/deadline-${{ inputs.platform }}.*)" bash scripts/distribute.sh ${{ inputs.platform }}
+          echo "### ✅ Built and sent to testers" >> "$GITHUB_STEP_SUMMARY"
+          echo "Firebase confirmed the release went to the testers group. The app is also under **Artifacts** below." >> "$GITHUB_STEP_SUMMARY"
