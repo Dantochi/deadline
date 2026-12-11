@@ -5,7 +5,8 @@
 // Every block has a fixed size (the month is always six rows), so nothing shifts as months or content change.
 import { router } from 'expo-router';
 import { useMemo, useRef, useState } from 'react';
-import { PanResponder, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
+import { PanResponder, Pressable, ScrollView, View } from 'react-native';
+import { useScreenSize } from '../../lib/layout';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Rect } from 'react-native-svg';
 import { ChevronIcon } from '../../components/icons';
@@ -21,7 +22,7 @@ const WEEKDAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 export default function Year() {
   const { state } = useStore();
   const p = usePalette();
-  const { width, height } = useWindowDimensions();
+  const { width, height } = useScreenSize();
   const now = new Date(), thisYear = now.getFullYear();
   const birth = parseBirth(state.birth);
   const minY = birth.getFullYear(), maxY = addYears(birth, state.life).getFullYear();

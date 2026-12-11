@@ -4,7 +4,8 @@
 // place colours are changed), and tap an empty hour to plan a session there.
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
-import { Modal, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
+import { Modal, Pressable, ScrollView, View } from 'react-native';
+import { useScreenSize } from '../../lib/layout';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ColorSwatches } from '../../components/ColorSwatches';
 import { ChevronIcon } from '../../components/icons';
@@ -22,7 +23,7 @@ const at = (s: string) => { const [y, m, d] = s.split('-').map(Number); return n
 export default function Hours() {
   const { state, updateTask } = useStore();
   const p = usePalette();
-  const { width } = useWindowDimensions();
+  const { width } = useScreenSize();
   const params = useLocalSearchParams<{ date?: string }>();
   const today = ymd(new Date());
   const [key, setKey] = useState(params.date ?? today);

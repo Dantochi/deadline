@@ -5,7 +5,8 @@ import { useKeepAwake } from 'expo-keep-awake';
 import { router, useFocusEffect } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Modal, Pressable, View, useWindowDimensions } from 'react-native';
+import { Animated, Modal, Pressable, View } from 'react-native';
+import { useScreenSize } from '../../lib/layout';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ChevronIcon, RotateIcon } from '../../components/icons';
 import { RollingNumber } from '../../components/RollingNumber';
@@ -51,7 +52,7 @@ function LandscapeClock({ left, label, onClose }: { left: number; label: string;
 
 export default function Today() {
   const p = usePalette();
-  const { width } = useWindowDimensions();
+  const { width } = useScreenSize();
   const [now, setNow] = useState(() => new Date());
   const [wide, setWide] = useState(false);
 

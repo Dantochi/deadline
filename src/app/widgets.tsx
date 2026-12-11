@@ -1,7 +1,8 @@
 // Widgets: previews of each home-screen widget, with "Add to home screen" (Android launchers that support pinning).
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Platform, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
+import { Platform, Pressable, ScrollView, View } from 'react-native';
+import { useScreenSize } from '../lib/layout';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { CloseIcon } from '../components/icons';
 import { Btn, Chip, Txt, haptic, useToast } from '../components/ui';
@@ -40,7 +41,7 @@ export default function Widgets() {
   const { state } = useStore();
   const toast = useToast();
   const p = usePalette();
-  const { width } = useWindowDimensions();
+  const { width } = useScreenSize();
   const [pick, setPick] = useState<Pick>('LifeMedium');
   const s = SIZES.find(x => x.name === pick)!;
   const cell = Math.min(84, ((width - S.page * 2) - 24) / 4);

@@ -9,10 +9,13 @@ import { Inter_800ExtraBold } from '@expo-google-fonts/inter/800ExtraBold';
 import * as Notifications from 'expo-notifications';
 import { Stack, router, useNavigationContainerRef } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type ReactElement } from 'react';
 import { AppState, Appearance, BackHandler, Platform, View, useColorScheme } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { DailyBrief } from '../components/DailyBrief';
+import { DesktopFrame } from '../components/DesktopFrame';
+import { Shortcuts } from '../desktop/Shortcuts';
+import { useWide } from '../lib/layout';
 import { PairPrompt } from '../components/PairPrompt';
 import { SyncProvider } from '../lib/cloud';
 import { ToastProvider, useToast } from '../components/ui';
@@ -82,8 +85,18 @@ function BackToExit() {
   return null;
 }
 
+// Modals on phones; on wide windows (the desktop app) they open as centred dialogs, and a task or a day as a side
+// panel, over the screen they came from (DesktopFrame).
+const DIALOGS = ['new-task', 'settings', 'wallpaper', 'partner', 'events', 'widgets', 'review', 'career', 'backup'] as const;
+const PANELS: readonly string[] = ['day', 'task'];
+const overlay = { presentation: 'transparentModal', animation: 'fade', contentStyle: { backgroundColor: 'transparent' } } as const;
+const framed = ({ route, children }: { route: { name: string }; children: ReactElement }) =>
+  (DIALOGS as readonly string[]).includes(route.name) ? <DesktopFrame kind="dialog">{children}</DesktopFrame>
+    : PANELS.includes(route.name) ? <DesktopFrame kind="panel">{children}</DesktopFrame> : children;
+
 function Shell() {
   const { ready, state } = useStore();
+  const wide = useWide();
   // Light text on dark costs legibility in bright light, especially for older eyes, while dark helps at night,
   // so the default follows the phone (which can switch at sunset) and people can override it.
   useEffect(() => {
@@ -98,21 +111,14 @@ function Shell() {
       <ReminderSync />
       <NotificationLinks />
       <BackToExit />
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: p.bg } }}>
+      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: p.bg } }} screenLayout={wide ? framed : undefined}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="onboarding" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
-        <Stack.Screen name="new-task" options={{ presentation: 'modal' }} />
-        <Stack.Screen name="settings" options={{ presentation: 'modal' }} />
-        <Stack.Screen name="wallpaper" options={{ presentation: 'modal' }} />
-        <Stack.Screen name="partner" options={{ presentation: 'modal' }} />
-        <Stack.Screen name="events" options={{ presentation: 'modal' }} />
-        <Stack.Screen name="widgets" options={{ presentation: 'modal' }} />
-        <Stack.Screen name="review" options={{ presentation: 'modal' }} />
-        <Stack.Screen name="career" options={{ presentation: 'modal' }} />
-        <Stack.Screen name="backup" options={{ presentation: 'modal' }} />
-        <Stack.Screen name="day" />
-        <Stack.Screen name="task" />
+        {DIALOGS.map(name => <Stack.Screen key={name} name={name} options={wide ? overlay : { presentation: 'modal' }} />)}
+        <Stack.Screen name="day" options={wide ? overlay : undefined} />
+        <Stack.Screen name="task" options={wide ? overlay : undefined} />
       </Stack>
+      {wide ? <Shortcuts /> : null}
       <DailyBrief />
       <PairPrompt />
     </>

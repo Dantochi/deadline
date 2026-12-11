@@ -66,6 +66,13 @@ export const R = { xs: 6, sm: 12, md: 16, lg: 24, xl: 32, pill: 999, btn: 8 };
 // Button heights, after Uber: full-size actions 56, small inline actions 36 (a capsule).
 export const BTN = { s: 36, m: 56 };
 
+// Wide windows (the desktop app): the sidebar, the reading column the tab screens sit in, centred dialogs for the
+// screens that are modals on phones, and the side panel that holds a task or a day beside the list it came from.
+// All on the 4-pt base. Phones never use them: useLayout() (lib/layout) is 'compact' there.
+export const W = { side: 232, content: 880, dialog: 560, panel: 520 };
+// Window widths where the layout changes (the Material window size classes): 'medium' from 600, 'expanded' from 1024.
+export const BP = { medium: 600, expanded: 1024 };
+
 // Type scale: one ratio (x1.125, a "major second") from the 17pt body size, so every size relates to every other.
 // Line heights sit on the 4pt grid (13 uses 18 for readable small text). Ratio consistency, not any "magic" ratio,
 // is what the evidence supports (Ozok & Salvendy 2000; Ngo et al. 2003); the golden ratio has weak support (Green 1995).
