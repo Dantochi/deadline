@@ -1,5 +1,6 @@
 // Gaps between React Native and react-native-web that the shared screens rely on. Loaded first, from index.js.
-import { Appearance, type ColorSchemeName } from 'react-native';
+import { Appearance, Linking, type ColorSchemeName } from 'react-native';
+import { call, isDesktop } from './bridge';
 
 // Appearance.setColorScheme: Settings → Appearance overrides the system's light or dark mode. react-native-web only
 // follows the system, so keep the override here and tell every useColorScheme() listener when it changes.
@@ -22,4 +23,9 @@ if (!A.setColorScheme) {
     document.documentElement.style.colorScheme = colorScheme ?? 'normal';
     listeners.forEach(l => l({ colorScheme }));
   };
+}
+
+// Links (the Wisdom shelf, help pages) open in the person's own browser from the desktop app, not in its window.
+if (isDesktop) {
+  Linking.openURL = async (url: string) => { await call('open_url', { url }); };
 }

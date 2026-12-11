@@ -13,6 +13,7 @@ import { cleanUsername, friendlyError, mondayOf, otherSide, usePartner, type Pro
 import { useStore } from '../lib/store';
 import { fmt, ymd } from '../lib/time';
 import { F, S, usePalette } from '../theme';
+import { DEVICE } from '../lib/device';
 
 function PickUsername({ run }: { run: Run }) {
   const P = usePartner();
@@ -148,7 +149,7 @@ function Account({ run }: { run: Run }) {
       </View>
       {armDelete ? (
         <Block title="Delete account">
-          <Txt variant="small" dim>Removes your account, username, partnership and shared summary. Your tasks on this phone stay.</Txt>
+          <Txt variant="small" dim>Removes your account, username, partnership and shared summary. Your tasks on this {DEVICE} stay.</Txt>
           <Field label="Password" value={password} onChangeText={setPassword} secureTextEntry autoCapitalize="none" />
           <Btn label="Delete for good" onPress={() => run(() => P.deleteAccount(password), 'Account deleted')} />
         </Block>

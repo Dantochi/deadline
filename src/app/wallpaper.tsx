@@ -32,6 +32,13 @@ export default function Wallpaper() {
     if (!shot.current || saving) return;
     setSaving(true);
     try {
+      // Desktop app: the image is sized to this screen, so it fits as the desktop picture. Saved where you pick.
+      if (Platform.OS === 'web') {
+        const { call } = await import('../desktop/bridge');
+        const data = await captureRef(shot, { format: 'png', quality: 1, result: 'data-uri' });
+        if (await call<boolean>('save_png', { name: 'deadline-weeks.png', data })) { haptic.ok(); toast('Image saved'); }
+        return;
+      }
       const perm = await requestPermissionsAsync(true, ['photo']);
       if (!perm.granted) { toast('Allow photo access to save the wallpaper'); return; }
       const uri = await captureRef(shot, { format: 'png', quality: 1, result: 'tmpfile' });
@@ -82,9 +89,11 @@ export default function Wallpaper() {
           <View style={{ flex: 1 }}><Chip label="Light" on={look === 'light'} onPress={() => setLook('light')} /></View>
         </View>
 
-        <Btn kind="primary" label={saving ? 'Saving…' : 'Save to photos'} onPress={save} style={{ alignSelf: 'stretch' }} />
+        <Btn kind="primary" label={saving ? 'Saving…' : Platform.OS === 'web' ? 'Save image' : 'Save to photos'} onPress={save} style={{ alignSelf: 'stretch' }} />
         <Txt variant="meta" dim style={{ alignSelf: 'stretch' }}>
-          {Platform.OS === 'ios'
+          {Platform.OS === 'web'
+            ? 'It is the size of this screen. Then right-click it and choose Set as desktop background (Windows), or open System Settings → Wallpaper and add it (Mac).'
+            : Platform.OS === 'ios'
             ? 'Then open it in Photos, tap Share and choose Use as Wallpaper.'
             : 'Then open it in your gallery or Google Photos, tap ⋮ and choose Set as wallpaper (or Use as).'}
           {' '}The bright square is this week, so save a fresh one now and then.

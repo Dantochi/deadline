@@ -11,6 +11,7 @@ import Svg, { Path, Rect } from 'react-native-svg';
 import { Btn, Txt, haptic } from './ui';
 import { useReduceMotion } from './Motion';
 import { F, R, S, usePalette } from '../theme';
+import { DEVICE } from '../lib/device';
 
 export const MicIcon = ({ color, size = 22 }: { color: string; size?: number }) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={1.9} strokeLinecap="round">
@@ -70,7 +71,7 @@ export function VoiceSheet({ open, onClose, onResult }: { open: boolean; onClose
       });
     } catch {
       want.current = false; setListening(false);
-      setError('Speech recognition is not available on this phone. You can type it instead.');
+      setError(`Speech recognition is not available on this ${DEVICE}. You can type it instead.`);
     }
   };
   const start = async () => {
@@ -84,7 +85,7 @@ export function VoiceSheet({ open, onClose, onResult }: { open: boolean; onClose
       limit.current = setTimeout(() => stop(), 60000); // a safety stop after a minute
       listen();
     } catch {
-      setError('Speech recognition is not available on this phone. You can type it instead.');
+      setError(`Speech recognition is not available on this ${DEVICE}. You can type it instead.`);
     }
   };
   const stop = () => {

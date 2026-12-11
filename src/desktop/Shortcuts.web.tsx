@@ -12,7 +12,7 @@ export function Shortcuts() {
   const { state } = useStore();
   const pathname = usePathname();
   const live = useRef({ state, pathname });
-  live.current = { state, pathname };
+  useEffect(() => { live.current = { state, pathname }; });
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const { state: s, pathname: path } = live.current;

@@ -1,0 +1,96 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Deadline",
+  "mainBinaryName": "Deadline",
+  "version": "0.1.0",
+  "identifier": "com.dantochi.deadline",
+  "build": {
+    "frontendDist": "../../dist",
+    "devUrl": "http://localhost:8081",
+    "beforeDevCommand": {
+      "script": "npx expo start --web --port 8081",
+      "cwd": "../..",
+      "wait": false
+    },
+    "beforeBuildCommand": {
+      "script": "npx expo export --platform web",
+      "cwd": "../.."
+    }
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "Deadline",
+        "width": 1200,
+        "height": 800,
+        "minWidth": 380,
+        "minHeight": 560,
+        "center": true,
+        "backgroundColor": "#0B0C0E"
+      }
+    ],
+    "security": {
+      "csp": {
+        "default-src": "'self'",
+        "script-src": "'self'",
+        "style-src": "'self' 'unsafe-inline'",
+        "img-src": "'self' data: blob:",
+        "font-src": "'self' data:",
+        "media-src": "'self' blob:",
+        "connect-src": "'self' ipc: http://ipc.localhost https: wss://*.firebaseio.com wss://*.googleapis.com"
+      },
+      "dangerousDisableAssetCspModification": [
+        "style-src"
+      ]
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": [
+      "nsis",
+      "msi",
+      "app",
+      "dmg",
+      "appimage",
+      "deb"
+    ],
+    "category": "Productivity",
+    "shortDescription": "Your life in weeks, and every deadline on it",
+    "copyright": "\u00a9 2026 Dantochi",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "windows": {
+      "webviewInstallMode": {
+        "type": "downloadBootstrapper"
+      },
+      "nsis": {
+        "installMode": "currentUser",
+        "displayLanguageSelector": false
+      }
+    },
+    "macOS": {
+      "minimumSystemVersion": "11.0"
+    }
+  },
+  "plugins": {
+    "deep-link": {
+      "desktop": {
+        "schemes": [
+          "deadline"
+        ]
+      }
+    },
+    "updater": {
+      "pubkey": "",
+      "endpoints": [
+        "https://github.com/Dantochi/deadline/releases/latest/download/latest.json"
+      ]
+    }
+  }
+}

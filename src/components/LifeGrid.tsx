@@ -2,7 +2,7 @@
 // "Show weeks already lived" is on; then the grid starts at birth and scrolls. The box size comes from
 // the width only, so boxes never resize when units change or lived weeks are shown.
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
-import { Animated, PixelRatio, Pressable, ScrollView, View, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { Animated, PixelRatio, Pressable, ScrollView, View, type GestureResponderEvent, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import Svg, { Defs, FeGaussianBlur, Filter, G, Path, Rect } from 'react-native-svg';
 import { EASE_OUT, useReduceMotion } from './Motion';
 import { eventColorMap } from '../lib/events';
@@ -154,8 +154,9 @@ export function LifeGrid({ state, maxHeight, onSelect, selected, palette, lived:
     if (row !== state.gridTop) update(s => ({ ...s, gridTop: row }));
   };
 
+  const pressArea = useRef<ComponentRef<typeof Pressable>>(null);
   const grid = (
-    <Pressable onPress={e => tap(e.nativeEvent.locationX, e.nativeEvent.locationY)}>
+    <Pressable ref={pressArea} onPress={e => { const [x, y] = pointIn(e, pressArea.current); tap(x, y); }}>
       {width ? (
         <Animated.View style={{ opacity: intro.sharp }}>
           <Svg width={width} height={g.h}>
@@ -207,4 +208,14 @@ export function LifeGrid({ state, maxHeight, onSelect, selected, palette, lived:
       })() : null}
     </View>
   );
+}
+
+// Where a press landed inside the grid. Phones report it as locationX/Y; the desktop (web) build leaves those
+// unset, so there it comes from the pointer's place on screen minus the grid's own box.
+function pointIn(e: GestureResponderEvent, el: unknown): [number, number] {
+  const n = e.nativeEvent as GestureResponderEvent['nativeEvent'] & { clientX?: number; clientY?: number };
+  if (Number.isFinite(n.locationX) && Number.isFinite(n.locationY)) return [n.locationX, n.locationY];
+  const box = (el as { getBoundingClientRect?: () => DOMRect } | null)?.getBoundingClientRect?.();
+  if (!box) return [0, 0];
+  return [(n.clientX ?? n.pageX) - box.left, (n.clientY ?? n.pageY) - box.top];
 }

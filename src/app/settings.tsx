@@ -1,7 +1,7 @@
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
 import { useEffect, useState, type ReactNode } from 'react';
-import { Linking, Pressable, ScrollView, View } from 'react-native';
+import { Linking, Platform, Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { DateTimeField } from '../components/pickers';
 import { Btn, Chip, StatusDot, Toggle, Txt, useToast } from '../components/ui';
@@ -11,10 +11,12 @@ import { statusLine, useSync } from '../lib/cloud';
 import { usePartner } from '../lib/partner';
 import { BellIcon, BookIcon, CalendarIcon, ChevronIcon, ClockIcon, CloseIcon, CloudIcon, ContrastIcon, EyeIcon, GridIcon, HourglassIcon, ImageIcon, ListIcon, MicLineIcon, PeopleIcon, PersonIcon, PhonesIcon, ReviewIcon, ShapesIcon, SparkleIcon, TrashIcon, UndoIcon } from '../components/icons';
 import { Checkup, useCheckItems } from '../components/Checkup';
+import { DesktopSettings } from '../desktop/DesktopSettings';
 import { ListRow } from '../components/ListRow';
 import { DEFAULT_STATE, TAB_TITLES, fixTabOrder, useStore } from '../lib/store';
 import { addYears, pad, parseBirth, slotLabel, ymd } from '../lib/time';
 import { F, R, S, T, usePalette } from '../theme';
+import { DEVICE } from '../lib/device';
 
 // What the next digest notification will say: built by the same code that schedules it.
 function DigestPreview() {
@@ -108,7 +110,8 @@ export default function Settings() {
           <ListRow icon={c => <ShapesIcon color={c} />} title="Shapes on status colours" sub="● on track  ◆ pay attention  ▲ act now"
             right={<Toggle value={state.shapes} onValueChange={v => update(s => ({ ...s, shapes: v }))} accessibilityLabel="Shapes on status colours" />} />
           <ListRow icon={c => <CalendarIcon color={c} />} title="Important dates" sub={`${(state.events ?? []).length || 'No'} dates on your life grid`} onPress={() => router.push('/events')} />
-          <ListRow icon={c => <PhonesIcon color={c} />} title="Widgets" sub="Your weeks on the home screen" onPress={() => router.push('/widgets')} />
+          {/* Home-screen widgets are Android's; the desktop app has its tray (and macOS widgets, added from the Mac). */}
+          {Platform.OS !== 'web' ? <ListRow icon={c => <PhonesIcon color={c} />} title="Widgets" sub="Your weeks on the home screen" onPress={() => router.push('/widgets')} /> : null}
           <ListRow icon={c => <ImageIcon color={c} />} title="Lock screen wallpaper" sub="Your weeks as an image" onPress={() => router.push('/wallpaper')} />
           {/* Tab order: move a tab up or down; the first one is where the app opens. */}
           <ListRow icon={c => <ListIcon color={c} />} title="Tab order" sub="The first tab is where the app opens" last
@@ -169,16 +172,18 @@ export default function Settings() {
             </>} />
         </>)}
 
+        <DesktopSettings group={group} />
+
         {group('More', <>
           <ListRow icon={c => <ReviewIcon color={c} />} title="Weekly review" sub="Every Sunday at 18:00" onPress={() => router.push('/review')} />
           <ListRow icon={c => <UndoIcon color={c} />} title="Replay intro" onPress={() => { update(s => ({ ...s, onboarded: false })); router.replace('/onboarding'); }} />
           {/* Destructive, Uber-style: red, at the end, and it asks twice. */}
           <ListRow icon={c => <TrashIcon color={c} />} danger last title={armReset ? 'Tap again to erase everything' : 'Erase everything'}
-            sub="Removes all tasks and settings on this phone" onPress={() => {
+            sub={`Removes all tasks and settings on this ${DEVICE}`} onPress={() => {
               if (!armReset) return setArmReset(true);
               update(() => DEFAULT_STATE); router.replace('/onboarding');
             }} />
-          <Txt variant="small" dim style={{ marginTop: S.s4 }}>Deadline {Constants.expoConfig?.version ?? ''} · test build. {sync.on ? 'Your data is on this phone and in your encrypted backup.' : 'Your data stays on this phone.'}</Txt>
+          <Txt variant="small" dim style={{ marginTop: S.s4 }}>Deadline {Constants.expoConfig?.version ?? ''} · test build. {sync.on ? `Your data is on this ${DEVICE} and in your encrypted backup.` : `Your data stays on this ${DEVICE}.`}</Txt>
         </>)}
       </ScrollView>
     </SafeAreaView>

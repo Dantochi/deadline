@@ -22,6 +22,7 @@ import { usePartner } from './partner';
 import { applyRemote, diff, emptyMeta, firstMerge, recordsOf, sent, type Meta, type RecordData, type Remote } from './sync';
 import { useStore } from './store';
 import { pad } from './time';
+import { DEVICE } from './device';
 
 const random = (n: number) => getRandomValues(new Uint8Array(n));
 const LOCAL = 'deadline.sync.v1';
@@ -37,7 +38,7 @@ export const CANCELLED = 'cancelled';
 
 /** One line on how sync is doing, for this screen and the Settings row. */
 export function statusLine(st: Status, last: number | null, error: string) {
-  if (st === 'off') return 'Off. Your data is only on this phone.';
+  if (st === 'off') return `Off. Your data is only on this ${DEVICE}.`;
   if (st === 'syncing') return 'Syncing…';
   if (st === 'offline') return 'Offline. Changes will sync when you’re back online.';
   if (st === 'error') return `Couldn’t sync. ${error || 'Try again.'}`;
@@ -258,7 +259,7 @@ export function SyncProvider({ children }: { children: ReactNode }) {
     },
     async newPhrase() {
       const db = needAccount();
-      if (!key) throw new Error('Backup isn’t on on this phone.');
+      if (!key) throw new Error(`Backup isn’t on on this ${DEVICE}.`);
       const rec = newRecovery(random);
       await setDoc(vaultRef(db, uid), { recovery: wrapKey(key, rec.key, random) }, { merge: true });
       return rec.phrase;
@@ -275,7 +276,7 @@ export function SyncProvider({ children }: { children: ReactNode }) {
     },
     async approve(r) {
       const db = needAccount();
-      if (!key) throw new Error('Backup isn’t on on this phone.');
+      if (!key) throw new Error(`Backup isn’t on on this ${DEVICE}.`);
       const d = await getDoc(doc(pairings(db, uid), r.id));
       const p = d.data() as PairDoc | undefined;
       if (!p || p.reply) return;

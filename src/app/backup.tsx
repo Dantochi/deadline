@@ -14,6 +14,7 @@ import { CANCELLED, statusLine, useSync } from '../lib/cloud';
 import { friendlyError, usePartner } from '../lib/partner';
 import { useStore } from '../lib/store';
 import { F, R, S, T, usePalette } from '../theme';
+import { DEVICE } from '../lib/device';
 
 /** The 24 words, numbered, to write down or save; Done only once the person says they've kept it. */
 function Phrase({ phrase, onDone }: { phrase: string; onDone: () => void }) {
@@ -24,7 +25,7 @@ function Phrase({ phrase, onDone }: { phrase: string; onDone: () => void }) {
   return (
     <Block title="Your recovery phrase">
       <Txt>These 24 words unlock your backup on a new phone if this one is lost. Save them in a password manager or write them down.</Txt>
-      <Txt variant="small" color={p.redInk} style={{ fontFamily: F.uiSemi }}>Nobody else has them, not even us. Without them and without this phone, your backup can’t be opened.</Txt>
+      <Txt variant="small" color={p.redInk} style={{ fontFamily: F.uiSemi }}>Nobody else has them, not even us. Without them and without this {DEVICE}, your backup can’t be opened.</Txt>
       <View accessible accessibilityLabel={`Recovery phrase: ${phrase}`} style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: S.s2, paddingVertical: S.s2 }}>
         {words.map((w, i) => (
           <View key={i} style={{ width: '50%', flexDirection: 'row', gap: S.s2 }}>
@@ -58,7 +59,7 @@ function Join({ run, restoring }: { run: Run; restoring: boolean }) {
       <Block title="Approve from your other phone">
         {code ? (
           <>
-            <Txt>Open Deadline on a phone where backup is on. It will ask to let this phone in. Approve only if it shows this code:</Txt>
+            <Txt>Open Deadline on a phone where backup is on. It will ask to let this {DEVICE} in. Approve only if it shows this code:</Txt>
             <Txt accessibilityLabel={`Code ${code.split('').join(' ')}`} style={{ fontFamily: F.dot, fontSize: T.x5, lineHeight: 44, textAlign: 'center', marginVertical: S.s3 }}>{code}</Txt>
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: S.s2 }}><ActivityIndicator color={p.dim} /><Txt variant="small" dim>Waiting for your other phone…</Txt></View>
           </>
@@ -81,7 +82,7 @@ function Join({ run, restoring }: { run: Run; restoring: boolean }) {
   }
   return (
     <Block title="This account already has a backup">
-      <Txt>To unlock it on this phone, approve it from a phone that already syncs, or use your recovery phrase.</Txt>
+      <Txt>To unlock it on this {DEVICE}, approve it from a phone that already syncs, or use your recovery phrase.</Txt>
       <Btn kind="primary" label="Approve from my other phone" onPress={() => run(async () => {
         setMode('phone');
         try {
@@ -100,8 +101,8 @@ function Join({ run, restoring }: { run: Run; restoring: boolean }) {
 
 const BENEFITS: Benefit[] = [
   { icon: c => <PhonesIcon color={c} />, text: 'Your tasks, notes and dates stay the same on every phone you sign in on.' },
-  { icon: c => <LockIcon color={c} />, text: 'Encrypted on this phone first. Nobody else can read it, not even us.' },
-  { icon: c => <UndoIcon color={c} />, text: '24 recovery words bring it all back if you lose your phone.' },
+  { icon: c => <LockIcon color={c} />, text: `Encrypted on this ${DEVICE} first. Nobody else can read it, not even us.` },
+  { icon: c => <UndoIcon color={c} />, text: `24 recovery words bring it all back if you lose your ${DEVICE}.` },
 ];
 
 export default function Backup() {
@@ -141,7 +142,7 @@ export default function Backup() {
     if (!P.ready || !sync.ready) return <ActivityIndicator color={p.dim} />;
     if (!P.user) {
       if (!restoring && !started) return <Intro art="backup" title="Never lose your plans" benefits={BENEFITS} action="Set up backup" onAction={() => setStarted(true)} />;
-      return <SignIn run={run} note={restoring ? 'Sign in with the account you used for backup.' : 'Your email is only for signing in. Your backup is encrypted on this phone before it is sent: nobody else can read it, not even us.'} />;
+      return <SignIn run={run} note={restoring ? 'Sign in with the account you used for backup.' : `Your email is only for signing in. Your backup is encrypted on this ${DEVICE} before it is sent: nobody else can read it, not even us.`} />;
     }
     if (phrase) return <Phrase phrase={phrase} onDone={() => { setPhrase(''); if (restoring) router.replace('/'); }} />;
     if (!sync.on) {
@@ -154,19 +155,19 @@ export default function Backup() {
       <>
         <Block title="Backup & sync is on">
           <Txt>{statusLine(sync.status, sync.last, sync.error)}</Txt>
-          <Txt variant="meta" dim>Encrypted on this phone; nobody else can read it, not even us. Signed in as {P.user.email}.</Txt>
+          <Txt variant="meta" dim>Encrypted on this {DEVICE}; nobody else can read it, not even us. Signed in as {P.user.email}.</Txt>
           <Btn label="Sync now" onPress={() => { haptic.tick(); sync.syncNow(); }} />
         </Block>
         <Block title="Recovery phrase">
           <Txt variant="small" dim>Lost your 24 words? Make new ones. The old phrase stops working.</Txt>
           <Btn label="Make a new recovery phrase" onPress={() => run(async () => { setPhrase(await sync.newPhrase()); })} />
         </Block>
-        <Block title="On this phone">
-          <Txt variant="small" dim>Stop syncing here. Your data stays on this phone and in your backup.</Txt>
-          <Btn label="Turn off on this phone" onPress={() => run(() => sync.turnOff(), 'Backup is off on this phone')} />
+        <Block title={`On this ${DEVICE}`}>
+          <Txt variant="small" dim>Stop syncing here. Your data stays on this {DEVICE} and in your backup.</Txt>
+          <Btn label={`Turn off on this ${DEVICE}`} onPress={() => run(() => sync.turnOff(), `Backup is off on this ${DEVICE}`)} />
         </Block>
         <Block title="Delete backup">
-          <Txt variant="small" dim>Removes the encrypted copy from your account. Your data stays on this phone.</Txt>
+          <Txt variant="small" dim>Removes the encrypted copy from your account. Your data stays on this {DEVICE}.</Txt>
           <Btn label={armDelete ? 'Tap again to delete the backup' : 'Delete my backup'} onPress={() => {
             if (!armDelete) { setArmDelete(true); haptic.warn(); return; }
             setArmDelete(false); run(async () => { await sync.deleteCloud(); setExists(false); }, 'Backup deleted');

@@ -5,6 +5,8 @@
   },
   "exclude": [
     "server",
+    "desktop",
+    "dist",
     "node_modules"
   ]
 }

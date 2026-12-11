@@ -13,6 +13,7 @@ import { Txt, haptic } from './ui';
 import { useStore } from '../lib/store';
 import { DictationError, dictate, dictationAvailable } from '../lib/dictate';
 import { F, R, S, usePalette } from '../theme';
+import { DEVICE } from '../lib/device';
 
 /** Small files for speech: one channel, 16 kHz, AAC at 32 kbps in an MPEG-4 (.m4a) container. */
 const SPEECH: RecordingOptions = {
@@ -39,7 +40,7 @@ async function micAllowed(): Promise<boolean> {
     'Microphone is off for Deadline',
     perm.canAskAgain
       ? 'Dictation needs the microphone to hear you. Tap the mic again and choose Allow.'
-      : 'Dictation needs the microphone to hear you. Turn it on for Deadline in your phone’s settings.',
+      : `Dictation needs the microphone to hear you. Turn it on for Deadline in your ${DEVICE}’s settings.`,
     perm.canAskAgain ? [{ text: 'OK' }] : [{ text: 'Not now', style: 'cancel' }, { text: 'Open settings', onPress: () => Linking.openSettings() }],
   );
   return false;

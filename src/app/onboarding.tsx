@@ -11,6 +11,7 @@ import { askPermission } from '../lib/notifications';
 import { useStore } from '../lib/store';
 import { addYears, fmt, parseBirth, weekNow, ymd } from '../lib/time';
 import { F, R, S, T, usePalette } from '../theme';
+import { DEVICE } from '../lib/device';
 
 const FOCUS: [string, string][] = [['career', 'Career'], ['health', 'Health'], ['money', 'Money'], ['learning', 'Learning'], ['family', 'Family'], ['creative', 'Creative work'], ['home', 'Home']];
 
@@ -83,7 +84,7 @@ export default function Onboarding() {
             <View style={{ gap: S.s2 }}>
               <Txt variant="small" dim style={{ fontFamily: F.uiSemi }}>When were you born?</Txt>
               <DateTimeField label="Date of birth" mode="date" value={birth} maximumDate={new Date()} onChange={d => { setBirth(d); setErr(''); }} />
-              <Txt variant="small" dim>Stays on your phone. Only used to draw your weeks.</Txt>
+              <Txt variant="small" dim>Stays on your {DEVICE}. Only used to draw your weeks.</Txt>
             </View>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: S.s3 }}>
               <View style={{ flex: 1 }}><Txt style={{ fontFamily: F.uiSemi }}>Count towards age</Txt><Txt variant="small" dim>A reference point, not a prediction</Txt></View>
