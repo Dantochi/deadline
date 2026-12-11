@@ -2,31 +2,44 @@
 // that needs handling (overdue, running, paused, done); other days list the tasks due or running then, due first.
 // Press and hold a task for "View on timeline".
 import { router, useLocalSearchParams } from 'expo-router';
-import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { useMemo, useRef, useState, type ComponentRef } from 'react';
+import { Platform, Pressable, ScrollView, TextInput, View, type TextStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ChevronIcon, CloseIcon } from '../components/icons';
+import { ChevronIcon, CloseIcon, SearchIcon, SlidersIcon } from '../components/icons';
+import { Menu, type Anchor } from '../components/Menu';
+import { useLab } from '../lib/labs';
+import { SORTS, countKinds, filterTasks, matches, sortTasks, type DayFilter, type DaySort } from '../lib/taskQuery';
 import { TaskFabs } from '../components/Fabs';
 import { Enter } from '../components/Motion';
 import { PartnerCard, ReviewCard, TaskRow } from '../components/TaskParts';
 import { GlassSegment } from '../components/Glass';
-import { DateTitle, Section, Txt, haptic } from '../components/ui';
+import { Btn, Chip, DateTitle, Section, Txt, haptic } from '../components/ui';
 import { dayDetail } from '../lib/calendar';
 import { activeTasks, useStore, type Task } from '../lib/store';
 import { DAY, addYears, info, parseBirth, ymd } from '../lib/time';
 import { F, R, S, T, statusColor, usePalette, type Status } from '../theme';
 
 const GROUP: Record<'red' | 'amber' | 'green', string> = { red: 'Act now', amber: 'Pay attention', green: 'On track' };
+// The browser's focus outline on the search field (web builds only; React Native's types don't list 'none').
+const WEB_NO_OUTLINE = (Platform.OS === 'web' ? { outlineStyle: 'none' } : {}) as TextStyle;
 const at = (s: string) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d, 12); };
 
 export default function Day() {
-  const { state } = useStore();
+  const { state, update } = useStore();
   const p = usePalette();
   const params = useLocalSearchParams<{ date?: string; task?: string }>();
   const today = ymd(new Date());
   const [key, setKey] = useState(params.date ?? today);
   const [dir, setDir] = useState(0);
   const [view, setView] = useState<'Upcoming' | 'Past'>('Upcoming');
+  // Labs → Search and filter, Sort menu.
+  const searchOn = useLab('search'), sortOn = useLab('sort');
+  const [query, setQuery] = useState('');
+  const [filter, setFilter] = useState<DayFilter>('all');
+  const [sortAt, setSortAt] = useState<Anchor | null>(null);
+  const sortRef = useRef<ComponentRef<typeof View>>(null);
+  const sort: DaySort = sortOn ? state.daySort ?? 'urgency' : 'urgency';
+  const counts = countKinds([...activeTasks(state), ...state.tasks.filter(t => t.pausedAt && !t.done)]);
   const date = at(key), isToday = key === today, past = key < today;
   const birth = parseBirth(state.birth), first = ymd(birth), last = ymd(addYears(birth, state.life));
 
@@ -45,10 +58,17 @@ export default function Day() {
   if (isToday) {
     const act = activeTasks(state), over = act.filter(t => info(t).left < 0), live = act.filter(t => info(t).left >= 0);
     const paused = state.tasks.filter(t => t.pausedAt && !t.done);
-    const done = state.tasks.filter(t => t.done).sort((a, b) => (b.doneAt ?? 0) - (a.doneAt ?? 0));
+    const done = state.tasks.filter(t => t.done && (!searchOn || matches(t, query))).sort((a, b) => (b.doneAt ?? 0) - (a.doneAt ?? 0));
+    // With a search, a filter or a sort other than "Most urgent", today's list is one flat list instead of groups.
+    const upcoming = [...act, ...paused];
+    const flat = (searchOn && (query.trim() !== '' || filter !== 'all')) || sort !== 'urgency';
+    const shown = flat ? sortTasks(searchOn ? filterTasks(upcoming, query, filter) : upcoming, sort) : [];
     // Upcoming and Past, after Uber's Activity: what is still running, then what is finished (newest first), each
     // past task with a one-tap "Do again".
-    body = view === 'Upcoming' ? (
+    body = view === 'Upcoming' && flat ? (
+      shown.length ? <View style={{ marginTop: S.s4 }}>{shown.map(row)}</View>
+        : <Txt dim style={{ marginTop: S.s6, textAlign: 'center' }}>{query.trim() ? `No tasks match “${query.trim()}”` : 'No tasks here'}</Txt>
+    ) : view === 'Upcoming' ? (
       over.length || live.length || paused.length ? <>
         {group('Past deadline', 'red', over)}
         {(['red', 'amber', 'green'] as const).map(st => group(GROUP[st], st, live.filter(t => info(t).st === st)))}
@@ -86,7 +106,38 @@ export default function Day() {
         <Enter id={key} from={{ x: dir * 20 }} duration={200}>
         {/* The weekly review (Sunday and Monday) and the partner's week show here, on today. */}
         {isToday ? <><ReviewCard /><PartnerCard />
-          <GlassSegment options={['Upcoming', 'Past'] as const} value={view} onChange={setView} style={{ width: 220, marginTop: S.s3 }} /></> : null}
+          <GlassSegment options={['Upcoming', 'Past'] as const} value={view} onChange={setView} style={{ width: 220, marginTop: S.s3 }} />
+          {searchOn || (sortOn && view === 'Upcoming') ? (
+            <View style={{ flexDirection: 'row', gap: S.s2, marginTop: S.s3 }}>
+              {searchOn ? (
+                // A search field (Partiful / DICE): magnifier, the text, and a clear button once something is typed.
+                <View style={{ flex: 1, height: 44, flexDirection: 'row', alignItems: 'center', gap: S.s2, paddingHorizontal: S.s3, borderRadius: R.btn, backgroundColor: p.raise2 }}>
+                  <SearchIcon size={18} color={p.dim} />
+                  <TextInput value={query} onChangeText={setQuery} placeholder={view === 'Past' ? 'Search finished tasks' : 'Search tasks'} placeholderTextColor={p.dim}
+                    accessibilityLabel="Search tasks" returnKeyType="search" maxFontSizeMultiplier={1.6}
+                    style={[{ flex: 1, minWidth: 0, color: p.ink, fontFamily: F.uiMedium, fontSize: T.base, paddingVertical: 0 }, WEB_NO_OUTLINE]} />
+                  {query ? <Pressable accessibilityRole="button" accessibilityLabel="Clear search" hitSlop={10} onPress={() => setQuery('')}><CloseIcon size={18} color={p.dim} /></Pressable> : null}
+                </View>
+              ) : <View style={{ flex: 1 }} />}
+              {sortOn && view === 'Upcoming' ? (
+                <View ref={sortRef} collapsable={false}>
+                  <Btn size="s" label="Sort" accessibilityLabel={`Sort: ${SORTS.find(x => x.key === sort)!.label}`} icon={<SlidersIcon color={p.ink} size={16} />}
+                    style={{ minHeight: 44 }} onPress={() => sortRef.current?.measureInWindow((x, y, w, h) => setSortAt({ x, y, w, h }))} />
+                </View>
+              ) : null}
+            </View>
+          ) : null}
+          {searchOn && view === 'Upcoming' ? (
+            // Filter chips with counts.
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: S.s2, marginTop: S.s2 }}>
+              {([['all', 'All'], ['overdue', 'Overdue'], ['running', 'Running'], ['paused', 'Paused']] as const).map(([k, l]) => (
+                <Chip key={k} label={`${l} ${counts[k]}`} on={filter === k} onPress={() => setFilter(k)} />
+              ))}
+            </ScrollView>
+          ) : null}
+          <Menu open={!!sortAt} anchor={sortAt} title="Sort by" onClose={() => setSortAt(null)}
+            items={SORTS.map(o => ({ label: o.label, checked: sort === o.key, onPress: () => update(st => ({ ...st, daySort: o.key })) }))} />
+        </> : null}
 
         {body}
 

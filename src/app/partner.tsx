@@ -5,7 +5,10 @@ import { useState } from 'react';
 import { Linking, Pressable, ScrollView, Share, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Block, Field, SignIn, type Run } from '../components/Account';
+import { ConfirmSheet } from '../components/ConfirmSheet';
+import { SkeletonCard } from '../components/Skeleton';
 import { Intro, type Benefit } from '../components/Intro';
+import { useLab } from '../lib/labs';
 import { CalendarIcon, CloseIcon, EyeIcon, PeopleIcon } from '../components/icons';
 import { Btn, StatusDot, Toggle, Txt, haptic, useToast } from '../components/ui';
 import { INSTALL_LINK } from '../lib/firebase';
@@ -66,6 +69,8 @@ function Connected({ run }: { run: Run }) {
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
   const [armStop, setArmStop] = useState(false);
+  const confirmOn = useLab('confirm');
+  const [askStop, setAskStop] = useState(false);
   const me = P.user!.uid, profile = P.profile!;
 
   const invite = `Will you be my accountability partner on Deadline? Each Sunday we see how the other's week went.\n\n`
@@ -94,9 +99,13 @@ function Connected({ run }: { run: Run }) {
             <Toggle value={state.shareTitles !== false} onValueChange={v => update(s => ({ ...s, shareTitles: v }))} />
           </View>
           <Btn label={armStop ? 'Tap again to stop' : 'Stop being partners'} onPress={() => {
+            if (confirmOn) { haptic.warn(); setAskStop(true); return; }
             if (!armStop) { setArmStop(true); haptic.warn(); return; }
             run(() => P.remove(P.active!), 'Partnership ended');
           }} />
+          <ConfirmSheet open={askStop} title="Stop being partners?" message={`You and ${name} stop seeing each other’s weeks. You can ask again later.`}
+            action="Stop being partners" icon={c => <PeopleIcon color={c} size={26} />} onClose={() => setAskStop(false)}
+            onConfirm={() => run(() => P.remove(P.active!), 'Partnership ended')} />
         </Block>
       </>
     );
@@ -169,6 +178,7 @@ export default function PartnerScreen() {
   const p = usePalette();
   const [busy, setBusy] = useState(false);
   const [started, setStarted] = useState(false);
+  const skeletons = useLab('skeletons');
   const run: Run = async (fn, ok) => {
     if (busy) return;
     setBusy(true);
@@ -187,7 +197,7 @@ export default function PartnerScreen() {
       <ScrollView contentContainerStyle={{ paddingHorizontal: S.page, paddingTop: S.s3, paddingBottom: S.s8, gap: S.s4 }} keyboardShouldPersistTaps="handled">
         {intro ? null : <Txt dim>Pick one person. Every Sunday you both see how the week went: sessions kept, missed, finished and what is coming up.</Txt>}
         {!P.configured ? <Txt>Partners are not switched on in this test build yet.</Txt>
-          : !P.ready ? <Txt dim>Loading…</Txt>
+          : !P.ready ? (skeletons ? <SkeletonCard label="Loading your partner" /> : <Txt dim>Loading…</Txt>)
             : !P.user ? (intro ? <Intro art="partner" title="Keep each other going" benefits={BENEFITS} action="Find a partner" onAction={() => setStarted(true)} /> : <SignIn run={run} />)
               : (
                 <>

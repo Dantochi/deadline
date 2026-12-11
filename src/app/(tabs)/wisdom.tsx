@@ -5,6 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { ArrowOutIcon, BookIcon, ChevronIcon, HeartIcon, PlayIcon } from '../../components/icons';
 import { Chip, Txt, haptic, useToast } from '../../components/ui';
 import { creatorLink, workLink } from '../../lib/career';
+import { useLab } from '../../lib/labs';
 import { useStore } from '../../lib/store';
 import { QUOTES, READ, WATCH, quoteKey, quoteOfTheDay, type Link } from '../../lib/wisdom';
 import { F, R, S, usePalette } from '../../theme';
@@ -17,6 +18,7 @@ export default function Wisdom() {
   const [onlySaved, setOnlySaved] = useState(false);
   const list = useMemo(() => (onlySaved ? QUOTES.filter(q => saved.includes(quoteKey(q))) : QUOTES), [onlySaved, saved]);
   const [i, setI] = useState(quoteOfTheDay());
+  const pagerOn = useLab('pager');
   const idx = list.length ? ((i % list.length) + list.length) % list.length : 0;
   const q = list[idx];
   const isSaved = q ? saved.includes(quoteKey(q)) : false;
@@ -115,6 +117,17 @@ export default function Wisdom() {
               {iconBtn(isSaved ? 'Remove from saved' : 'Save quote', toggleSave, <HeartIcon filled={isSaved} color={isSaved ? p.redInk : p.ink} />, isSaved)}
               {iconBtn('Next quote', () => go(1), <ChevronIcon color={p.ink} />)}
             </View>
+          </View>
+        ) : null}
+        {/* Labs → Quote position cells: one small cell per quote, like weeks on the life grid; tap one to jump. */}
+        {pagerOn && q && list.length > 1 && list.length <= 24 ? (
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', marginTop: S.s3 }}>
+            {list.map((_, j) => (
+              <Pressable key={j} accessibilityRole="button" accessibilityLabel={`Quote ${j + 1} of ${list.length}`} accessibilityState={{ selected: j === idx }}
+                onPress={() => { if (j !== idx) go(j - idx); }} hitSlop={6} style={{ width: 22, height: 28, alignItems: 'center', justifyContent: 'center' }}>
+                <View style={{ width: 12, height: 12, borderRadius: 3, backgroundColor: j === idx ? p.ink : p.lived }} />
+              </Pressable>
+            ))}
           </View>
         ) : null}
 

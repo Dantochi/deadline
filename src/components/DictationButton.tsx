@@ -7,7 +7,9 @@ import { ActivityIndicator, Alert, Animated, Linking, Pressable, View, type Styl
 import { LockIcon, MicLineIcon, SlidersIcon } from './icons';
 import { Art, Benefits } from './Intro';
 import { useReduceMotion } from './Motion';
+import { ConfirmSheet } from './ConfirmSheet';
 import { Sheet } from './Sheet';
+import { useLab } from '../lib/labs';
 import { MicIcon } from './Voice';
 import { Txt, haptic } from './ui';
 import { useStore } from '../lib/store';
@@ -55,6 +57,10 @@ export function DictationButton({ onTranscript, onActive, size = 44, style }: {
   // Dictation sends audio to AssemblyAI, so it is asked for once, plainly, before the first recording leaves the
   // phone (and again if it was turned off in Settings → AI features).
   const [asking, setAsking] = useState(false);
+  // Labs → Confirm before deleting also turns these messages into sheets instead of system alerts.
+  const sheetsOn = useLab('confirm');
+  const [notice, setNotice] = useState<{ title: string; msg: string } | null>(null);
+  const tell = (title: string, msg: string) => (sheetsOn ? setNotice({ title, msg }) : Alert.alert(title, msg));
   const agreed = useRef(state.dictation === true);
   useEffect(() => { agreed.current = state.dictation === true; }, [state.dictation]);
   const [secs, setSecs] = useState(0);
@@ -92,7 +98,7 @@ export function DictationButton({ onTranscript, onActive, size = 44, style }: {
     try { await begin(); } finally { starting.current = false; }
   };
   const begin = async () => {
-    if (!dictationAvailable) { Alert.alert('Dictation isn’t set up', 'This build has no dictation server (EXPO_PUBLIC_API_URL).'); return; }
+    if (!dictationAvailable) { tell('Dictation isn’t set up', 'This build has no dictation server (EXPO_PUBLIC_API_URL).'); return; }
     if (!agreed.current) { stopWhenReady.current = false; setAsking(true); return; }
     if (!(await micAllowed())) return;
     try {
@@ -108,7 +114,7 @@ export function DictationButton({ onTranscript, onActive, size = 44, style }: {
       if (stopWhenReady.current) { stopWhenReady.current = false; finish(); }
     } catch {
       setPhase('idle');
-      Alert.alert('Couldn’t start recording', 'Another app may be using the microphone. Try again in a moment.');
+      tell('Couldn’t start recording', 'Another app may be using the microphone. Try again in a moment.');
     }
   };
 
@@ -124,10 +130,10 @@ export function DictationButton({ onTranscript, onActive, size = 44, style }: {
       if (!uri || long < MIN_MS) { setPhase('idle'); return; }
       const text = await dictate(uri);
       if (text) { haptic.ok(); latest.current(text); }
-      else Alert.alert('Didn’t catch that', 'No speech was heard. Try again a little closer to the phone.');
+      else tell('Didn’t catch that', 'No speech was heard. Try again a little closer to the phone.');
     } catch (e) {
       haptic.warn();
-      Alert.alert('Couldn’t transcribe', e instanceof DictationError ? e.message : 'Something went wrong. Try again.');
+      tell('Couldn’t transcribe', e instanceof DictationError ? e.message : 'Something went wrong. Try again.');
     } finally {
       setPhase('idle'); onActive?.(false);
     }
@@ -168,6 +174,7 @@ export function DictationButton({ onTranscript, onActive, size = 44, style }: {
   const label = busy ? 'Transcribing' : recording ? 'Stop dictation' : 'Dictate';
   // The first time: say what is sent and where, as a feature intro in a sheet (illustration, three benefits, one action).
   const consent = (
+    <>
     <Sheet open={asking} title="Dictate with AI?" onClose={() => setAsking(false)} action="Turn on dictation"
       onAction={() => { update(x => ({ ...x, dictation: true })); agreed.current = true; setAsking(false); start(); }}
       secondary={{ label: 'Not now', onPress: () => setAsking(false) }}>
@@ -177,8 +184,11 @@ export function DictationButton({ onTranscript, onActive, size = 44, style }: {
         { icon: c => <LockIcon color={c} />, text: 'The recording goes to AssemblyAI to become text. Deadline doesn’t keep it.' },
         { icon: c => <SlidersIcon color={c} />, text: 'Only while the mic is on. Turn it off in Settings → AI features.' },
       ]} />
-    </Sheet>
+    </Sheet>      <ConfirmSheet open={!!notice} title={notice?.title ?? ''} message={notice?.msg ?? ''} action="OK" danger={false} back={null}
+        icon={c => <MicLineIcon color={c} size={26} />} onConfirm={() => {}} onClose={() => setNotice(null)} />
+    </>
   );
+
 
   // While recording: a bar with the time so far, Cancel (nothing is sent) and the stop button.
   if (recording) {

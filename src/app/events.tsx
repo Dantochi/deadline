@@ -17,8 +17,10 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View, type TextStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { CalendarIcon, CheckIcon, CloseIcon, EyeIcon, HourglassIcon, PlusIcon, RepeatIcon } from '../components/icons';
+import { CalendarIcon, CheckIcon, CloseIcon, EyeIcon, HourglassIcon, PlusIcon, RepeatIcon, TrashIcon } from '../components/icons';
+import { ConfirmSheet } from '../components/ConfirmSheet';
 import { Intro } from '../components/Intro';
+import { useLab } from '../lib/labs';
 import { ListRow } from '../components/ListRow';
 import { Tap } from '../components/Motion';
 import { DateTimeField } from '../components/pickers';
@@ -48,6 +50,8 @@ function Editor({ initial, onDone }: { initial: LifeEvent; onDone: () => void })
   const p = usePalette();
   const [ev, setEv] = useState(initial);
   const [armDelete, setArmDelete] = useState(false);
+  const confirmOn = useLab('confirm');
+  const [ask, setAsk] = useState(false);
   const birth = parseBirth(state.birth), last = addYears(birth, state.life);
   const exists = (state.events ?? []).some(e => e.id === ev.id);
 
@@ -121,12 +125,16 @@ function Editor({ initial, onDone }: { initial: LifeEvent; onDone: () => void })
         <Btn kind="primary" label={exists ? 'Save changes' : 'Add to my life grid'} onPress={save} />
         {exists ? (
           <Btn danger label={armDelete ? 'Tap again to delete' : 'Delete this date'} onPress={() => {
+            if (confirmOn) { haptic.warn(); setAsk(true); return; }
             if (!armDelete) { setArmDelete(true); haptic.warn(); return; }
             update(s => ({ ...s, events: (s.events ?? []).filter(e => e.id !== ev.id) }));
             onDone();
           }} />
         ) : <Btn label="Cancel" onPress={onDone} />}
       </View>
+      <ConfirmSheet open={ask} title="Delete this date?" message={`${ev.title.trim() || 'This date'} comes off your life grid. This can’t be undone.`}
+        action="Delete date" icon={c => <TrashIcon color={c} size={26} />} onClose={() => setAsk(false)}
+        onConfirm={() => { update(s => ({ ...s, events: (s.events ?? []).filter(e => e.id !== ev.id) })); onDone(); }} />
     </KeyboardAvoidingView>
   );
 }

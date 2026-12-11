@@ -125,3 +125,11 @@ export function dueIn(d: Date, now = new Date()) {
   const m = Math.round(n / 30.44);
   return m < 24 ? `in ${m} months` : `in ${Math.round(n / 365.25)} years`;
 }
+
+/** Labs → Progress in cells: of `n` cells, how many stand for time already used before the deadline (all of them
+ *  once it has passed). Paused tasks stay where they were paused. */
+export function cellsUsed(t: Task, n = 10, now = Date.now()) {
+  const { pct, left } = info(t, now);
+  if (left < 0) return n;
+  return Math.max(0, Math.min(n, Math.round(((100 - pct) / 100) * n)));
+}

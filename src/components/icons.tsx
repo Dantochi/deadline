@@ -98,3 +98,5 @@ export const EyeIcon = (p: P) => <Line {...p}><Path d="M2.5 12S6 5.5 12 5.5 21.5
 export const PhonesIcon = (p: P) => <Line {...p}><Rect x={3} y={5} width={8} height={14} rx={2} /><Rect x={13} y={3} width={8} height={14} rx={2} /><Path d="M6 16.5h2M16 14.5h2" /></Line>;
 export const MicLineIcon = (p: P) => <Line {...p}><Rect x={9} y={3} width={6} height={11} rx={3} /><Path d="M5.5 11a6.5 6.5 0 0013 0M12 17.5V21" /></Line>;
 export const ReviewIcon = (p: P) => <Line {...p}><Rect x={4} y={4} width={16} height={16} rx={3} /><Path d="M8 12.5l2.5 2.5L16 9.5" /></Line>;
+export const EditIcon = (p: P) => <Line {...p}><Path d="M4.5 19.5l1-4.2L15.8 5a2 2 0 012.8 0l.4.4a2 2 0 010 2.8L8.7 18.5l-4.2 1z" /><Path d="M13.5 7.3l3.2 3.2" /></Line>;
+export const SearchIcon = (p: P) => <Line {...p}><Circle cx={10.5} cy={10.5} r={6.5} /><Path d="M15.5 15.5l5 5" /></Line>;

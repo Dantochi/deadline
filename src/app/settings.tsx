@@ -11,7 +11,9 @@ import { statusLine, useSync } from '../lib/cloud';
 import { usePartner } from '../lib/partner';
 import { BellIcon, BookIcon, CalendarIcon, ChevronIcon, ClockIcon, CloseIcon, CloudIcon, ContrastIcon, EyeIcon, GridIcon, HourglassIcon, ImageIcon, ListIcon, MicLineIcon, PeopleIcon, PersonIcon, PhonesIcon, ReviewIcon, ShapesIcon, SparkleIcon, TrashIcon, UndoIcon } from '../components/icons';
 import { Checkup, useCheckItems } from '../components/Checkup';
+import { ConfirmSheet } from '../components/ConfirmSheet';
 import { ListRow } from '../components/ListRow';
+import { LABS } from '../lib/labs';
 import { DEFAULT_STATE, TAB_TITLES, fixTabOrder, useStore } from '../lib/store';
 import { addYears, pad, parseBirth, slotLabel, ymd } from '../lib/time';
 import { F, R, S, T, usePalette } from '../theme';
@@ -49,6 +51,7 @@ export default function Settings() {
   const p = usePalette();
   const [perm, setPerm] = useState<string>('…');
   const [armReset, setArmReset] = useState(false);
+  const [askErase, setAskErase] = useState(false);
   const [showDigest, setShowDigest] = useState(false);
   const partner = usePartner();
   const sync = useSync();
@@ -149,6 +152,25 @@ export default function Settings() {
             sub={state.career ? `${state.career.title} · ${state.career.creators.length} ${state.career.creators.length === 1 ? 'creator' : 'creators'}` : 'Gemini suggests people in your field. Only your career is sent.'} />
         </>)}
 
+        {/* Labs: new designs built into the real screens, each with its own switch; off means unchanged. */}
+        {group('Labs', <>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: S.s3, marginBottom: S.s2 }}>
+            <Txt variant="small" dim style={{ flex: 1 }}>Try new designs from other apps. Switch any off to go back.</Txt>
+            <Btn size="s" label={LABS.every(l => state.labs?.[l.key]) ? 'Turn all off' : 'Turn all on'}
+              onPress={() => update(s => { const on = !LABS.every(l => s.labs?.[l.key]); return { ...s, labs: Object.fromEntries(LABS.map(l => [l.key, on])) }; })} />
+          </View>
+          {(['Input & selection', 'Navigation', 'Feedback', 'Containers'] as const).map(area => (
+            <View key={area} style={{ marginTop: S.s3 }}>
+              <Txt variant="meta" style={{ fontFamily: F.uiSemi }}>{area}</Txt>
+              {LABS.filter(l => l.area === area).map((l, i, all) => (
+                <ListRow key={l.key} icon={c => <SparkleIcon color={c} />} title={l.title} sub={l.sub} last={i === all.length - 1}
+                  right={<Toggle value={!!state.labs?.[l.key]} accessibilityLabel={l.title}
+                    onValueChange={v => update(s => ({ ...s, labs: { ...s.labs, [l.key]: v } }))} />} />
+              ))}
+            </View>
+          ))}
+        </>)}
+
         {group('Reminders', <>
           <ListRow icon={c => <BellIcon color={c} />} title="Notifications"
             sub={perm === 'granted' ? (nextReminderLabel(state) ?? 'Allowed') : perm === 'denied' ? 'Turned off in phone settings' : 'Not allowed yet'}
@@ -175,9 +197,13 @@ export default function Settings() {
           {/* Destructive, Uber-style: red, at the end, and it asks twice. */}
           <ListRow icon={c => <TrashIcon color={c} />} danger last title={armReset ? 'Tap again to erase everything' : 'Erase everything'}
             sub="Removes all tasks and settings on this phone" onPress={() => {
+              if (state.labs?.confirm) return setAskErase(true);
               if (!armReset) return setArmReset(true);
               update(() => DEFAULT_STATE); router.replace('/onboarding');
             }} />
+          <ConfirmSheet open={askErase} title="Erase everything?" message="All tasks, notes, dates and settings on this phone are removed. Your backup, if you have one, is kept."
+            action="Erase everything" icon={c => <TrashIcon color={c} size={26} />} onClose={() => setAskErase(false)}
+            onConfirm={() => { update(() => DEFAULT_STATE); router.replace('/onboarding'); }} />
           <Txt variant="small" dim style={{ marginTop: S.s4 }}>Deadline {Constants.expoConfig?.version ?? ''} · test build. {sync.on ? 'Your data is on this phone and in your encrypted backup.' : 'Your data stays on this phone.'}</Txt>
         </>)}
       </ScrollView>

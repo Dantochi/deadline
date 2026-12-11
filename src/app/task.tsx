@@ -9,7 +9,8 @@ import { CheckIcon, CloseIcon, PauseIcon, PlayIcon, RepeatIcon, UndoIcon } from 
 import { Diary } from '../components/Diary';
 import { Glass } from '../components/Glass';
 import { Subtasks } from '../components/Subtasks';
-import { useDeleteTask } from '../components/TaskParts';
+import { Cells, useDeleteTask } from '../components/TaskParts';
+import { useLab } from '../lib/labs';
 import { BoxStrip, Btn, StatusDot, Txt, haptic, useToast } from '../components/ui';
 import { useStore } from '../lib/store';
 import { DAY, boxesAt, endOfDay, fdate, fshort, info, lastSlot, leftShort, pad, slotLabel } from '../lib/time';
@@ -28,6 +29,7 @@ export default function TaskScreen() {
   const del = useDeleteTask();
   const t = state.tasks.find(x => x.id === id);
   const [rescheduling, setRescheduling] = useState(false);
+  const cellsOn = useLab('progressCells');
 
   if (!t) {
     return (
@@ -110,6 +112,11 @@ export default function TaskScreen() {
           <Txt variant="h1" style={[t.done && { color: p.dim, textDecorationLine: 'line-through' }]}>{t.title}</Txt>
           {!t.done && !paused && !over ? (
             <View style={{ gap: S.s2, marginTop: S.s4 }}>
+              {/* Labs → Progress in cells: the share of the time already used, in words and cells. */}
+              {cellsOn ? <View style={{ gap: S.s2, marginBottom: S.s2 }}>
+                <Txt variant="meta"><Txt variant="meta" style={{ fontFamily: F.uiSemi }}>{Math.round(100 - info(t).pct)}% of the time used</Txt> · {leftShort(info(t).left)} left</Txt>
+                <Cells t={t} n={20} />
+              </View> : null}
               <BoxStrip n={sb.n} gone={sb.gone} st={st} />
               <Txt variant="meta" dim>{unitsLeft} {sb.unit}{unitsLeft === 1 ? '' : 's'} left</Txt>
             </View>

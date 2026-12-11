@@ -1,7 +1,10 @@
 import * as Haptics from 'expo-haptics';
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
-import { Animated, Pressable, StyleSheet, Switch, Text, View, type PressableProps, type StyleProp, type TextProps, type TextStyle, type ViewStyle } from 'react-native';
-import { BTN, F, R, S, T, statusColor, usePalette, type Status } from '../theme';
+import { Animated, PanResponder, Pressable, StyleSheet, Switch, Text, View, type PressableProps, type StyleProp, type TextProps, type TextStyle, type ViewStyle } from 'react-native';
+import { BTN, F, R, S, T, statusColor, usePalette, type Status, onColor } from '../theme';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { CheckIcon, UndoIcon } from './icons';
+import { useLab } from '../lib/labs';
 
 export const haptic = {
   tick: () => Haptics.selectionAsync().catch(() => {}),
@@ -56,14 +59,14 @@ export function Btn({ label, icon, kind = 'pill', size = 'm', danger, style, onP
       style={({ pressed }) => [
         styles.btn,
         { minHeight: size === 's' ? BTN.s : BTN.m, borderRadius: R.btn, paddingHorizontal: size === 's' ? 14 : 20,
-          backgroundColor: off && kind !== 'ghost' ? p.raise2 : primary ? p.ink : kind === 'pill' ? (pressed ? p.line : p.raise2) : pressed ? p.raise2 : 'transparent',
+          backgroundColor: off && kind !== 'ghost' ? p.raise2 : primary ? (danger ? p.redInk : p.ink) : kind === 'pill' ? (pressed ? p.line : p.raise2) : pressed ? p.raise2 : 'transparent',
           opacity: primary && pressed ? 0.86 : 1, transform: [{ scale: pressed ? 0.98 : 1 }] },
         style,
       ]}
       {...rest}
     >
       {icon}
-      <Txt style={{ fontFamily: F.uiSemi, fontSize: size === 's' ? T.md : T.base, lineHeight: size === 's' ? 20 : 22 }} color={off ? p.dim : primary ? p.bg : danger ? p.redInk : p.ink}>{label}</Txt>
+      <Txt style={{ fontFamily: F.uiSemi, fontSize: size === 's' ? T.md : T.base, lineHeight: size === 's' ? 20 : 22 }} color={off ? p.dim : primary ? (danger ? onColor(p.redInk) : p.bg) : danger ? p.redInk : p.ink}>{label}</Txt>
     </Pressable>
   );
 }
@@ -130,18 +133,21 @@ type ToastAction = { label: string; onPress: () => void };
 const ToastCtx = createContext<(msg: string, ms?: number, action?: ToastAction) => void>(() => {});
 export function ToastProvider({ children }: { children: ReactNode }) {
   const p = usePalette();
-  const [msg, setMsg] = useState<{ text: string; action?: ToastAction } | null>(null);
+  const [msg, setMsg] = useState<{ text: string; action?: ToastAction; ms: number; id: number } | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const snackbar = useLab('snackbar');
   // An optional action (e.g. Undo after a delete) keeps the toast up longer and makes it tappable.
   const show = useCallback((m: string, ms = 2600, action?: ToastAction) => {
-    setMsg({ text: m, action });
+    const dur = action ? Math.max(ms, 6000) : ms;
+    setMsg({ text: m, action, ms: dur, id: Date.now() });
     if (timer.current) clearTimeout(timer.current);
-    timer.current = setTimeout(() => setMsg(null), action ? Math.max(ms, 6000) : ms);
+    timer.current = setTimeout(() => setMsg(null), dur);
   }, []);
   return (
     <ToastCtx.Provider value={show}>
       {children}
-      {msg ? (
+      {msg && snackbar ? <Snackbar key={msg.id} text={msg.text} action={msg.action} ms={msg.ms} onClose={() => setMsg(null)} /> : null}
+      {msg && !snackbar ? (
         <View pointerEvents={msg.action ? 'box-none' : 'none'} style={[styles.toast, { backgroundColor: p.ink, flexDirection: 'row', alignItems: 'center', gap: S.s3 }]} accessibilityLiveRegion="polite">
           <Txt style={{ fontFamily: F.uiSemi, fontSize: T.md, lineHeight: 20, flex: msg.action ? 1 : undefined }} color={p.bg}>{msg.text}</Txt>
           {msg.action ? (
@@ -155,6 +161,43 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   );
 }
 export const useToast = () => useContext(ToastCtx);
+
+/** Labs → New toast (Avec / Instagram on Mobbin): dark, at the top under the status bar, with an icon, an Undo
+ *  button and a thin line that runs down for as long as Undo stays available. Swipe it up to dismiss. */
+function Snackbar({ text, action, ms, onClose }: { text: string; action?: ToastAction; ms: number; onClose: () => void }) {
+  const p = usePalette();
+  const inset = useSafeAreaInsets();
+  const [left] = useState(() => new Animated.Value(1));
+  const [y] = useState(() => new Animated.Value(-80));
+  useEffect(() => {
+    Animated.spring(y, { toValue: 0, useNativeDriver: true, speed: 18, bounciness: 4 }).start();
+    Animated.timing(left, { toValue: 0, duration: ms, useNativeDriver: true }).start();
+  }, [left, y, ms]);
+  const [pan] = useState(() => PanResponder.create({
+    onMoveShouldSetPanResponder: (_, g) => g.dy < -6,
+    onPanResponderMove: (_, g) => y.setValue(Math.min(0, g.dy)),
+    onPanResponderRelease: (_, g) => (g.dy < -24 ? Animated.timing(y, { toValue: -120, duration: 140, useNativeDriver: true }).start(onClose) : Animated.spring(y, { toValue: 0, useNativeDriver: true }).start()),
+  }));
+  return (
+    <Animated.View {...pan.panHandlers} accessibilityLiveRegion="polite"
+      style={{ position: 'absolute', left: 12, right: 12, top: inset.top + 8, transform: [{ translateY: y }], borderRadius: R.md, borderCurve: 'continuous', backgroundColor: p.ink, overflow: 'hidden',
+        shadowColor: '#000', shadowOpacity: 0.2, shadowRadius: 16, shadowOffset: { width: 0, height: 6 }, elevation: 12 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: S.s3, minHeight: 52, paddingLeft: S.s4, paddingRight: action ? S.s2 : S.s4 }}>
+        <CheckIcon size={18} color={p.bg} />
+        <Txt style={{ flex: 1, fontFamily: F.uiSemi, fontSize: T.md, lineHeight: 20, paddingVertical: S.s3 }} color={p.bg}>{text}</Txt>
+        {action ? (
+          <Pressable accessibilityRole="button" accessibilityLabel={action.label} hitSlop={8} onPress={() => { haptic.tick(); action.onPress(); onClose(); }}
+            style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 6, height: 36, paddingHorizontal: S.s3, borderRadius: R.btn, backgroundColor: pressed ? 'rgba(127,127,127,0.35)' : 'rgba(127,127,127,0.2)' })}>
+            <UndoIcon size={16} color={p.bg} />
+            <Txt style={{ fontFamily: F.uiBold, fontSize: T.md, lineHeight: 20 }} color={p.bg}>{action.label}</Txt>
+          </Pressable>
+        ) : null}
+      </View>
+      {/* How long Undo (or the message) stays: a line that runs down. */}
+      <Animated.View style={{ height: 3, backgroundColor: statusColor(p, 'green'), transform: [{ scaleX: left }], transformOrigin: 'left' }} />
+    </Animated.View>
+  );
+}
 
 export function Section({ label, st, count, children }: { label?: string; st?: Status; count?: number; children: ReactNode }) {
   const p = usePalette();

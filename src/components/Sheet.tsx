@@ -8,10 +8,11 @@ import { Tap } from './Motion';
 import { Btn, Txt, haptic } from './ui';
 import { F, R, S, T, usePalette } from '../theme';
 
-export function Sheet({ open, title, onClose, children, action = 'Done', onAction, secondary }: {
+export function Sheet({ open, title, onClose, children, action = 'Done', onAction, secondary, danger }: {
   open: boolean; title: string; onClose: () => void; children: ReactNode;
   /** The button's label: say what it does. */ action?: string; onAction?: () => void;
   /** A grey second button, e.g. Cancel or Not now. */ secondary?: { label: string; onPress: () => void };
+  /** The action destroys something: the main button is red. */ danger?: boolean;
 }) {
   const p = usePalette();
   const inset = useSafeAreaInsets();
@@ -27,7 +28,7 @@ export function Sheet({ open, title, onClose, children, action = 'Done', onActio
           <Txt accessibilityRole="header" style={{ fontFamily: F.uiBold, fontSize: T.lg, lineHeight: 26, textAlign: 'center' }}>{title}</Txt>
           {children}
           <View style={{ gap: S.s2 }}>
-            <Btn kind="primary" label={action} onPress={onAction ?? onClose} />
+            <Btn kind="primary" danger={danger} label={action} onPress={onAction ?? onClose} />
             {secondary ? <Btn label={secondary.label} onPress={secondary.onPress} /> : null}
           </View>
         </View>

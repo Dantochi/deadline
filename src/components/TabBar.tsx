@@ -5,6 +5,7 @@ import type { BottomTabBarProps } from 'expo-router/tabs';
 import { useLayoutEffect, useRef, useState, type ComponentType } from 'react';
 import { Animated, PanResponder, Pressable, StyleSheet, View } from 'react-native';
 import { useReduceMotion } from './Motion';
+import { useLab } from '../lib/labs';
 import { Txt, haptic } from './ui';
 import { TAB_TITLES, fixTabOrder, useStore, type TabName } from '../lib/store';
 import { F, R, S, usePalette } from '../theme';
@@ -28,6 +29,7 @@ export function TabBar({ state, emitter, navigateToTab, insets, icons }: Props) 
   const { state: s, update } = useStore();
   const p = usePalette();
   const reduce = useReduceMotion();
+  const floating = useLab('floatingTabs');
   const order = fixTabOrder(s.tabOrder);
   const [width, setWidth] = useState(0);
   const [lifted, setLifted] = useState<TabName | null>(null);
@@ -97,10 +99,15 @@ export function TabBar({ state, emitter, navigateToTab, insets, icons }: Props) 
   };
   const activeName = state.routes[state.index]?.name;
 
-  return (
+  // Labs → Floating tab bar: inset from the edges, lifted by a shadow, 16-pt corners, the active tab filled.
+  const bar = (
     <View onLayout={e => setWidth(e.nativeEvent.layout.width)} {...pan.panHandlers} accessibilityRole="tablist"
-      style={{ flexDirection: 'row', height: 72 + insets.bottom, paddingTop: 6, paddingBottom: insets.bottom, backgroundColor: p.bar,
-        borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: p.glassHi }}>
+      style={floating
+        ? { flexDirection: 'row', height: 64, padding: 6, marginHorizontal: 12, marginBottom: Math.max(insets.bottom, 12), borderRadius: R.md, borderCurve: 'continuous',
+          backgroundColor: p.raise, borderWidth: StyleSheet.hairlineWidth, borderColor: p.line,
+          shadowColor: '#000', shadowOpacity: 0.12, shadowRadius: 18, shadowOffset: { width: 0, height: 6 }, elevation: 10 }
+        : { flexDirection: 'row', height: 72 + insets.bottom, paddingTop: 6, paddingBottom: insets.bottom, backgroundColor: p.bar,
+          borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: p.glassHi }}>
       {order.map((name, i) => {
         const Icon = icons[name], on = name === activeName, up = name === lifted, color = on ? p.ink : p.dim;
         return (
@@ -113,13 +120,15 @@ export function TabBar({ state, emitter, navigateToTab, insets, icons }: Props) 
               onLongPress={() => { live.current = { ...live.current, lifted: name, from: i, target: i, moving: false }; setLifted(name); haptic.ok(); }}
               // Released without sliding: put the tab back down.
               onPressOut={() => { if (live.current.lifted && !live.current.moving) drop(0); }}
-              style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: S.s1, marginHorizontal: S.s1, borderRadius: R.md, backgroundColor: up ? p.glassOn : 'transparent' }}>
+              style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: floating ? 2 : S.s1, marginHorizontal: floating ? 2 : S.s1,
+                borderRadius: floating ? R.btn : R.md, backgroundColor: up ? p.glassOn : floating && on ? p.raise2 : 'transparent' }}>
               <Icon color={color} />
-              <Txt allowFontScaling={false} style={{ fontFamily: F.uiSemi, fontSize: 13, lineHeight: 16 }} color={color}>{TAB_TITLES[name]}</Txt>
+              <Txt allowFontScaling={false} style={{ fontFamily: F.uiSemi, fontSize: floating ? 12 : 13, lineHeight: 16 }} color={color}>{TAB_TITLES[name]}</Txt>
             </Pressable>
           </Animated.View>
         );
       })}
     </View>
   );
+  return floating ? <View style={{ backgroundColor: p.bg, paddingTop: S.s1 }}>{bar}</View> : bar;
 }

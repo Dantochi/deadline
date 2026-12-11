@@ -1,15 +1,17 @@
 // Task building blocks shared by the date screens: the task row (tap to open, swipe to finish or delete), the
 // delete-with-undo hook, and the weekly review and partner cards.
 import { router } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { Animated, PanResponder, Pressable, View } from 'react-native';
 import { Glass } from './Glass';
-import { CheckIcon, CloseIcon } from './icons';
+import { CheckIcon, ClockIcon, CloseIcon, EditIcon, PauseIcon, PlayIcon, RepeatIcon, TrashIcon, UndoIcon } from './icons';
+import { Menu, type Anchor } from './Menu';
+import { useLab } from '../lib/labs';
 import { Btn, StatusDot, Txt, haptic, useToast } from './ui';
 import { mondayOf, otherSide, usePartner } from '../lib/partner';
 import { reviewDue, weekKey, weekReview } from '../lib/review';
 import { useStore, type Task } from '../lib/store';
-import { fshort, info, leftShort, ymd } from '../lib/time';
+import { cellsUsed, fshort, info, leftShort, nextSlot, slotLabel, ymd } from '../lib/time';
 import { F, R, S, statusColor, tint, usePalette } from '../theme';
 
 // On Sunday and Monday, until opened or dismissed: a door into the weekly review.
@@ -68,6 +70,9 @@ export function TaskRow({ t, date }: { t: Task; date?: string }) {
   const toast = useToast();
   const p = usePalette();
   const del = useDeleteTask();
+  const cellsOn = useLab('progressCells'), menuOn = useLab('contextMenu'), cards = useLab('taskCards');
+  const rowRef = useRef<ComponentRef<typeof View>>(null);
+  const [anchor, setAnchor] = useState<Anchor | null>(null);
   const { left, st } = info(t);
   const paused = !!t.pausedAt && !t.done;
   const label = t.done ? (t.letGo ? 'Let go' : 'Done') : paused ? 'Paused' : leftShort(left);
@@ -106,17 +111,24 @@ export function TaskRow({ t, date }: { t: Task; date?: string }) {
   const showDel = x.interpolate({ inputRange: [-60, 0], outputRange: [1, 0], extrapolate: 'clamp' });
 
   return (
-    <View style={{ borderBottomWidth: 1, borderBottomColor: p.line, overflow: 'hidden' }}>
+    <View style={cards ? { marginTop: S.s2, borderRadius: R.md, borderCurve: 'continuous', borderWidth: 1, borderColor: p.line, overflow: 'hidden' } : { borderBottomWidth: 1, borderBottomColor: p.line, overflow: 'hidden' }}>
       {/* What a swipe will do, revealed underneath. */}
       <Animated.View pointerEvents="none" style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: S.s4, backgroundColor: p.raise }}>
         <Animated.View style={{ opacity: showDone, flexDirection: 'row', alignItems: 'center', gap: S.s2 }}><CheckIcon color={statusColor(p, 'green', true)} /><Txt style={{ fontFamily: F.uiSemi }} color={statusColor(p, 'green', true)}>{t.done ? '' : 'Done'}</Txt></Animated.View>
         <Animated.View style={{ opacity: showDel }}><Txt style={{ fontFamily: F.uiSemi }} color={p.redInk}>Delete</Txt></Animated.View>
       </Animated.View>
-      <Animated.View {...swipe.panHandlers} style={{ transform: [{ translateX: x }], backgroundColor: p.bg }}>
-        <Pressable accessibilityRole="button" accessibilityLabel={`${t.title}, ${label}`} accessibilityHint="Opens the task. Tap the circle, or swipe right, to mark it done; swipe left to delete."
+      <Animated.View {...swipe.panHandlers} style={{ transform: [{ translateX: x }], backgroundColor: cards ? p.raise : p.bg }}>
+        <Pressable ref={rowRef} accessibilityRole="button" accessibilityLabel={`${t.title}, ${label}`} accessibilityHint="Opens the task. Tap the circle, or swipe right, to mark it done; swipe left to delete."
           onPress={() => { if (menu) return setMenu(false); haptic.tick(); router.push({ pathname: '/task', params: { id: t.id } }); }}
-          onLongPress={() => { haptic.ok(); setMenu(true); }} delayLongPress={380}
-          style={({ pressed }) => ({ height: t.done ? 64 : 60, flexDirection: 'row', alignItems: 'center', gap: S.s3, opacity: pressed ? 0.7 : 1 })}>
+          onLongPress={() => {
+            haptic.ok();
+            // Labs → Long-press menu: every action for the task, anchored to the row.
+            if (menuOn) rowRef.current?.measureInWindow((ax, ay, aw, ah) => setAnchor({ x: ax, y: ay, w: aw, h: ah }));
+            else setMenu(true);
+          }} delayLongPress={380}
+          style={({ pressed }) => (cards
+            ? { minHeight: 60, padding: S.s4, flexDirection: 'row', alignItems: 'flex-start', gap: S.s3, opacity: pressed ? 0.7 : 1 }
+            : { height: t.done ? 64 : 60, flexDirection: 'row', alignItems: 'center', gap: S.s3, opacity: pressed ? 0.7 : 1 })}>
           {/* A circle to finish the task in one tap (with Undo), in the status colour, keeping the shape cue inside. */}
           <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: !!t.done }} accessibilityLabel={t.done ? `Mark ${t.title} as not done` : `Mark ${t.title} as done`}
             hitSlop={10} onPress={() => toggleDone(t)}
@@ -134,13 +146,41 @@ export function TaskRow({ t, date }: { t: Task; date?: string }) {
               <Btn size="s" label="Do again" accessibilityLabel={`Do ${t.title} again`} onPress={() => router.push({ pathname: '/new-task', params: { again: t.id } })} />
             </>
           ) : <>
-            <Txt numberOfLines={1} style={{ flex: 1 }}>{t.title}</Txt>
+            {cellsOn || cards ? (
+              <View style={{ flex: 1, minWidth: 0, gap: 6 }}>
+                <Txt numberOfLines={cards ? 2 : 1} style={cards ? { fontFamily: F.uiSemi } : undefined}>{t.title}</Txt>
+                {cellsOn ? <Cells t={t} /> : null}
+                {/* Labs → Tasks as cards: the facts that matter as labelled fields (Slack "Assigned to you"). */}
+                {cards ? (
+                  <View style={{ flexDirection: 'row', gap: S.s5, marginTop: 2 }}>
+                    <View><Txt variant="small" dim>Due</Txt><Txt variant="small" style={{ fontFamily: F.uiSemi }}>{fshort(t.deadline)}</Txt></View>
+                    <View style={{ flex: 1, minWidth: 0 }}><Txt variant="small" dim>Next session</Txt>
+                      <Txt variant="small" style={{ fontFamily: F.uiSemi }} numberOfLines={1}>{(() => { const n = nextSlot(t); return n ? slotLabel(n) : paused ? 'Paused' : 'None planned'; })()}</Txt></View>
+                  </View>
+                ) : null}
+              </View>
+            ) : <Txt numberOfLines={1} style={{ flex: 1 }}>{t.title}</Txt>}
             {/* Time left as a tinted pill, so urgency scans down the list. */}
             <View style={{ height: 26, paddingHorizontal: S.s2, borderRadius: 6, justifyContent: 'center', backgroundColor: pill ? tint(statusColor(p, pill)) : p.raise2 }}>
               <Txt variant="small" style={{ fontFamily: F.uiSemi, fontVariant: ['tabular-nums'] }} color={pill ? statusColor(p, pill, true) : p.dim}>{label}</Txt>
             </View>
           </>}
         </Pressable>
+        <Menu open={!!anchor} anchor={anchor} title={t.title} onClose={() => setAnchor(null)} items={[
+          t.done
+            ? { label: 'Mark not done', icon: c => <UndoIcon color={c} />, onPress: () => toggleDone(t) }
+            : { label: 'Done', icon: c => <CheckIcon color={c} />, onPress: () => toggleDone(t) },
+          { label: 'Edit', icon: c => <EditIcon color={c} />, onPress: () => router.push({ pathname: '/new-task', params: { edit: t.id } }) },
+          ...(t.done ? [{ label: 'Do again', icon: (c: string) => <RepeatIcon color={c} />, onPress: () => router.push({ pathname: '/new-task', params: { again: t.id } }) }]
+            : paused ? [{ label: 'Resume', icon: (c: string) => <PlayIcon color={c} />, onPress: () => {
+              const away = Date.now() - (t.pausedAt ?? Date.now());
+              updateTask(t.id, y => ({ ...y, pausedAt: null, deadline: y.deadline + away, start: y.start + away }));
+              toast(`Welcome back. Deadline moved to ${fshort(t.deadline + away)}.`);
+            } }]
+            : [{ label: 'Pause', icon: (c: string) => <PauseIcon color={c} />, onPress: () => { updateTask(t.id, y => ({ ...y, pausedAt: Date.now() })); toast('Paused. The clock is stopped.'); } }]),
+          { label: 'View on timeline', icon: c => <ClockIcon color={c} />, onPress: () => router.push({ pathname: '/hours', params: { date: date ?? ymd(new Date()) } }) },
+          { label: 'Delete', icon: c => <TrashIcon color={c} />, danger: true, divider: true, onPress: () => del(t) },
+        ]} />
         {menu ? (
           <View style={{ paddingBottom: S.s3, paddingLeft: 12 + S.s4, flexDirection: 'row' }}>
             <Pressable accessibilityRole="button" onPress={() => { haptic.tick(); setMenu(false); router.push({ pathname: '/hours', params: { date: date ?? ymd(new Date()) } }); }}>
@@ -151,6 +191,18 @@ export function TaskRow({ t, date }: { t: Task; date?: string }) {
           </View>
         ) : null}
       </Animated.View>
+    </View>
+  );
+}
+
+/** Labs → Progress in cells (Ladder on Mobbin): ten cells for the time to the deadline, filled as it is used, in the
+ *  task's status colour. All filled and red once the deadline has passed. */
+export function Cells({ t, n = 10 }: { t: Task; n?: number }) {
+  const p = usePalette();
+  const i = info(t), used = cellsUsed(t, n), c = statusColor(p, i.left < 0 ? 'red' : i.st);
+  return (
+    <View accessible accessibilityLabel={`${Math.round((used / n) * 100)}% of the time used`} style={{ flexDirection: 'row', gap: 2 }}>
+      {Array.from({ length: n }, (_, k) => <View key={k} style={{ flex: 1, height: 4, borderRadius: 1, backgroundColor: k < used ? c : p.ahead }} />)}
     </View>
   );
 }

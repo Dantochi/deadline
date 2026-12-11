@@ -7,8 +7,11 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Block, SignIn, type Run } from '../components/Account';
+import { ConfirmSheet } from '../components/ConfirmSheet';
+import { SkeletonCard } from '../components/Skeleton';
 import { Intro, type Benefit } from '../components/Intro';
-import { CloseIcon, LockIcon, PhonesIcon, UndoIcon } from '../components/icons';
+import { useLab } from '../lib/labs';
+import { CloseIcon, CloudIcon, LockIcon, PhonesIcon, UndoIcon } from '../components/icons';
 import { Btn, Toggle, Txt, haptic, useToast } from '../components/ui';
 import { CANCELLED, statusLine, useSync } from '../lib/cloud';
 import { friendlyError, usePartner } from '../lib/partner';
@@ -117,6 +120,8 @@ export default function Backup() {
   const [exists, setExists] = useState<boolean | null>(null);
   const [armDelete, setArmDelete] = useState(false);
   const [started, setStarted] = useState(false);
+  const confirmOn = useLab('confirm'), skeletons = useLab('skeletons');
+  const [askDelete, setAskDelete] = useState(false);
   const run: Run = async (fn, ok) => {
     if (busy) return;
     setBusy(true);
@@ -138,14 +143,14 @@ export default function Backup() {
 
   const body = () => {
     if (!P.configured) return <Txt>Backup isn’t switched on in this build yet.</Txt>;
-    if (!P.ready || !sync.ready) return <ActivityIndicator color={p.dim} />;
+    if (!P.ready || !sync.ready) return skeletons ? <SkeletonCard label="Checking your account" /> : <ActivityIndicator color={p.dim} />;
     if (!P.user) {
       if (!restoring && !started) return <Intro art="backup" title="Never lose your plans" benefits={BENEFITS} action="Set up backup" onAction={() => setStarted(true)} />;
       return <SignIn run={run} note={restoring ? 'Sign in with the account you used for backup.' : 'Your email is only for signing in. Your backup is encrypted on this phone before it is sent: nobody else can read it, not even us.'} />;
     }
     if (phrase) return <Phrase phrase={phrase} onDone={() => { setPhrase(''); if (restoring) router.replace('/'); }} />;
     if (!sync.on) {
-      if (exists === null) return <ActivityIndicator color={p.dim} />;
+      if (exists === null) return skeletons ? <SkeletonCard label="Looking for your backup" /> : <ActivityIndicator color={p.dim} />;
       if (exists) return <Join run={run} restoring={restoring} />;
       if (restoring) return <Block title="No backup yet"><Txt>There’s no backup on {P.user.email ?? 'this account'}. Go back and set up the app as new, then turn on backup in Settings.</Txt></Block>;
       return <Intro art="backup" title="Turn on backup" benefits={BENEFITS} action="Turn on backup & sync" onAction={() => run(async () => { setPhrase(await sync.start()); })} />;
@@ -168,10 +173,14 @@ export default function Backup() {
         <Block title="Delete backup">
           <Txt variant="small" dim>Removes the encrypted copy from your account. Your data stays on this phone.</Txt>
           <Btn label={armDelete ? 'Tap again to delete the backup' : 'Delete my backup'} onPress={() => {
+            if (confirmOn) { haptic.warn(); setAskDelete(true); return; }
             if (!armDelete) { setArmDelete(true); haptic.warn(); return; }
             setArmDelete(false); run(async () => { await sync.deleteCloud(); setExists(false); }, 'Backup deleted');
           }} />
         </Block>
+        <ConfirmSheet open={askDelete} title="Delete your backup?" message="The encrypted copy in your account is removed. Your data stays on this phone."
+          action="Delete backup" icon={c => <CloudIcon color={c} size={26} />} onClose={() => setAskDelete(false)}
+          onConfirm={() => run(async () => { await sync.deleteCloud(); setExists(false); }, 'Backup deleted')} />
       </>
     );
   };

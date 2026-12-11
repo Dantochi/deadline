@@ -6,6 +6,8 @@ import { useEffect, useRef, useState } from 'react';
 import { Animated, Modal, Pressable, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Glass } from './Glass';
+import { Slider } from './Slider';
+import { useLab } from '../lib/labs';
 import { CloseIcon } from './icons';
 import { Txt, haptic } from './ui';
 import { bufTime, fromHM, keyTime, lengthBetween, toHM } from '../lib/schedule';
@@ -22,6 +24,7 @@ type Props = {
 
 export function TimeSheet({ open, start, minutes, onDone, onClose, note }: Props) {
   const p = usePalette();
+  const sliderOn = useLab('slider');
   const [active, setActive] = useState<'start' | 'end'>('start');
   const [s, setS] = useState(start);
   const [e, setE] = useState(toHM(fromHM(start) + minutes));
@@ -117,6 +120,13 @@ export function TimeSheet({ open, start, minutes, onDone, onClose, note }: Props
             {!err && warn ? <Txt variant="small" color={p.amberInk} numberOfLines={1}>{warn}</Txt> : null}
           </View>
           {row('end', 'End', e)}
+          {/* Labs → Session length slider: drag to set the length; the end time follows. */}
+          {sliderOn ? (
+            <View style={{ marginTop: S.s4 }}>
+              <Slider label="Length" value={Math.max(15, Math.min(180, len ?? minutes))} min={15} max={180} step={5} format={lenText}
+                onChange={v => { setBuf(''); setErr(''); setE(toHM(fromHM(curS) + v)); setEndTyped(true); }} />
+            </View>
+          ) : null}
         </View>
 
         <View style={{ gap: S.s2, paddingBottom: S.s4 }}>
