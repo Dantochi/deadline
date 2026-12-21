@@ -4,8 +4,6 @@ import { useState } from 'react';
 import { ActivityIndicator, Pressable, TextInput, View } from 'react-native';
 import { CheckIcon, CloseIcon } from './icons';
 import { Btn, Chip, Txt, haptic } from './ui';
-import { SkeletonRows } from './Skeleton';
-import { useLab } from '../lib/labs';
 import { suggestCreators, type Career, type Creator } from '../lib/career';
 import { F, R, S, usePalette } from '../theme';
 
@@ -16,7 +14,6 @@ export function CareerSetup({ initial, onDone, doneLabel = 'Save' }: {
   initial?: Career | null; onDone: (career: Career) => void; doneLabel?: string;
 }) {
   const p = usePalette();
-  const skeletons = useLab('skeletons');
   const [title, setTitle] = useState(initial?.title ?? '');
   const [student, setStudent] = useState(initial?.student ?? false);
   const [stage, setStage] = useState<Stage>(initial ? 'pick' : 'ask');
@@ -76,8 +73,7 @@ export function CareerSetup({ initial, onDone, doneLabel = 'Save' }: {
         // Placeholder cards where the suggestions will appear, and why it takes a moment.
         <View accessible accessibilityLabel="Finding creators" accessibilityLiveRegion="polite" style={{ gap: S.s2 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: S.s2 }}><ActivityIndicator color={p.dim} /><Txt variant="small" dim>Asking Gemini for people in your field. This takes a few seconds.</Txt></View>
-          {skeletons ? <SkeletonRows n={4} label="Finding creators" />
-            : [0, 1, 2].map(i => <View key={i} style={{ height: 64, borderRadius: R.md, backgroundColor: p.raise2, opacity: 1 - i * 0.25 }} />)}
+          {[0, 1, 2].map(i => <View key={i} style={{ height: 64, borderRadius: R.md, backgroundColor: p.raise2, opacity: 1 - i * 0.25 }} />)}
         </View>
       ) : null}
 
