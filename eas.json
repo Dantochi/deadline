@@ -22,12 +22,6 @@
         "resourceClass": "default"
       }
     },
-    "simulator": {
-      "channel": "preview",
-      "ios": {
-        "simulator": true
-      }
-    },
     "production": {
       "autoIncrement": true,
       "channel": "production",
