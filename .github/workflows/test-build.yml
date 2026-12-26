@@ -5,6 +5,9 @@
 # compiling happens here, so it doesn't use Expo build credits. The finished app is attached to the run
 # (Summary → Artifacts) whether or not it is sent to testers.
 #
+# Profiles: "preview" is a standalone test app. "development" is a development build: install it once, then
+# `npm run android` on your computer loads the current code into it live (never sent to testers).
+#
 # Repository secrets needed (Settings → Secrets and variables → Actions):
 #   EXPO_TOKEN                Expo access token (expo.dev → Account settings → Access tokens). Still needed: the
 #                             signing keys and the build number live on EAS.
@@ -26,6 +29,11 @@ on:
         type: choice
         options: [android, ios]
         default: android
+      profile:
+        description: development = connects to npm run android on your PC; preview = standalone test app
+        type: choice
+        options: [development, preview]
+        default: preview
       distribute:
         description: Send it to Firebase testers (otherwise just attach it to the run)
         type: boolean
@@ -78,19 +86,19 @@ jobs:
         run: |
           mkdir -p dist
           ext=${{ inputs.platform == 'ios' && 'ipa' || 'apk' }}
-          eas build --platform ${{ inputs.platform }} --profile preview --local --non-interactive \
-            --output "dist/deadline-${{ inputs.platform }}.$ext"
+          eas build --platform ${{ inputs.platform }} --profile ${{ inputs.profile }} --local --non-interactive \
+            --output "dist/deadline-${{ inputs.platform }}-${{ inputs.profile }}.$ext"
           ls -lh dist
 
       - name: Attach the app to this run
         uses: actions/upload-artifact@v4
         with:
-          name: deadline-${{ inputs.platform }}
-          path: dist/deadline-${{ inputs.platform }}.*
+          name: deadline-${{ inputs.platform }}-${{ inputs.profile }}
+          path: dist/deadline-${{ inputs.platform }}-${{ inputs.profile }}.*
           retention-days: 14
 
       - name: Send to Firebase App Distribution
-        if: inputs.distribute
+        if: inputs.distribute && inputs.profile == 'preview'
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
           FIREBASE_ANDROID_APP_ID: ${{ secrets.FIREBASE_ANDROID_APP_ID }}
@@ -103,4 +111,4 @@ jobs:
           fi
           printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$RUNNER_TEMP/firebase-sa.json"
           export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/firebase-sa.json"
-          BUILD_FILE="$(ls dist/deadline-${{ inputs.platform }}.*)" bash scripts/distribute.sh ${{ inputs.platform }}
+          BUILD_FILE="$(ls dist/deadline-${{ inputs.platform }}-${{ inputs.profile }}.*)" bash scripts/distribute.sh ${{ inputs.platform }}
